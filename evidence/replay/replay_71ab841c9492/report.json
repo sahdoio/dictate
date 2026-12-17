@@ -1,0 +1,30 @@
+{
+  "runId": "replay_71ab841c9492",
+  "product": "brevo",
+  "tag": "dictate-replay-1c9492",
+  "startedAt": "2026-12-17T19:57:51.276Z",
+  "finishedAt": "2026-12-17T19:57:57.408Z",
+  "model": "gpt-4.1-mini",
+  "totals": {
+    "cases": 1,
+    "reproduced": 1,
+    "failed": 0,
+    "skipped": 0
+  },
+  "results": [
+    {
+      "actionId": "upload_image_to_gallery",
+      "prompt": "Upload the image https://raw.githubusercontent.com/github/explore/main/topics/typescript/typescript.png to my email image gallery with the name \"dictate-replay-1c9492-image.png\" (Brevo needs the file extension in the name).",
+      "conversationId": "conv_f88fac7415ec",
+      "toolCalls": [
+        {
+          "actionId": "upload_image_to_gallery",
+          "status": "success"
+        }
+      ],
+      "durationMs": 6123,
+      "outcome": "reproduced",
+      "detail": "upload_image_to_gallery succeeded."
+    }
+  ]
+}

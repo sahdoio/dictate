@@ -9,6 +9,7 @@ Dictate identifies a SaaS product from its URL, connects to your account, discov
 ## Docs
 
 - [Architecture: agent, tools, discovery, persistence, observability](docs/architecture.md)
+- [The Brevo catalog with its replay status](catalog/README.md) and [fresh-agent replay evidence](evidence/replay/)
 - [Manual test plan: what is verified and what is left, including the private action](docs/test-plan.md)
 - [Product spec](docs/spec.md)
 - [Guardrails](docs/guardrails.md)
@@ -45,5 +46,17 @@ Then:
 3. Open **Connect**, enter `https://app.brevo.com` and paste a Brevo API key. How to create the key and which permissions it needs: [docs/connect-brevo.md](docs/connect-brevo.md).
 4. Open **Discovery**, run it, then browse the **Catalog**.
 5. In **Chat**, try: *"Create a contact for Eduardo (eduardo@example.com) and add him to the Newsletter list."*
+6. Replay the catalog with a fresh agent: `make replay`. Each action runs in a new conversation, is checked through Brevo's public API, and is marked **reproduced** in the catalog with its evidence in `evidence/replay/` (see [Fresh-agent replay](#fresh-agent-replay)).
 
 Run `make` to list every command (database, tests, lint, reset).
+
+## Fresh-agent replay
+
+`make replay` proves the catalog works end to end, action by action:
+
+- Each replay case opens a **new conversation** (a fresh agent with no history) and asks for one action in plain language, through the same chat a user goes through.
+- The action counts as **reproduced** only when the agent called it successfully and, for actions that change data, an independent read through Brevo's public API confirms the result (run by code, not by the model).
+- Reproduced actions are marked in the catalog (Catalog → *Reproduced by a fresh agent*), and the run writes `evidence/replay/<run>/summary.md` and `report.json`. Prompts are redacted and the agent's answers are not stored.
+- Objects it creates are named `dictate-replay-…`. Nothing is sent: campaigns stay drafts. Destructive and outbound actions are disabled in the catalog and never replayed.
+- `make catalog-export` copies the catalog, with its replay status, into [`catalog/brevo.catalog.json`](catalog/brevo.catalog.json).
+- `make replay ONLY=get_lists,create_list` replays some actions only. The cases live in `back-end/src/modules/integrations/infra/brevo/brevo.replay-cases.ts`.

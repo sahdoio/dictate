@@ -33,6 +33,7 @@ export function CatalogView() {
   const [query, setQuery] = useState("");
   const [classification, setClassification] = useState<ClassificationFilter>("all");
   const [enabledOnly, setEnabledOnly] = useState(false);
+  const [reproducedOnly, setReproducedOnly] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -82,6 +83,7 @@ export function CatalogView() {
     const filtered = actions.filter((action) => {
       if (classification !== "all" && action.classification !== classification) return false;
       if (enabledOnly && !action.enabled) return false;
+      if (reproducedOnly && action.verification?.status !== "reproduced") return false;
       if (!needle) return true;
       return [action.id, action.name, action.description, action.category, action.transport?.path]
         .filter(Boolean)
@@ -100,7 +102,9 @@ export function CatalogView() {
         category,
         items: items.sort((a, b) => a.name.localeCompare(b.name)),
       }));
-  }, [actions, query, classification, enabledOnly]);
+  }, [actions, query, classification, enabledOnly, reproducedOnly]);
+
+  const reproducedCount = actions.filter((action) => action.verification?.status === "reproduced").length;
 
   const visibleCount = groups.reduce((total, group) => total + group.items.length, 0);
   const selected = actions.find((action) => action.id === selectedId) ?? null;
@@ -111,7 +115,7 @@ export function CatalogView() {
         title="Catalog"
         description={
           catalog?.generatedAt
-            ? `${actions.length} actions for ${catalog.product}, generated ${new Date(catalog.generatedAt).toLocaleString()}.`
+            ? `${actions.length} actions for ${catalog.product}, generated ${new Date(catalog.generatedAt).toLocaleString()}. ${reproducedCount} reproduced by a fresh agent (make replay).`
             : "Typed business actions the agent can execute."
         }
         actions={
@@ -178,6 +182,15 @@ export function CatalogView() {
                   className="h-4 w-4 rounded border-zinc-300"
                 />
                 Enabled only
+              </label>
+              <label className="flex items-center gap-2 text-sm text-zinc-700">
+                <input
+                  type="checkbox"
+                  checked={reproducedOnly}
+                  onChange={(event) => setReproducedOnly(event.target.checked)}
+                  className="h-4 w-4 rounded border-zinc-300"
+                />
+                Reproduced by a fresh agent
               </label>
               <span className="ml-auto text-xs text-zinc-500">
                 {visibleCount} of {actions.length}

@@ -34,7 +34,8 @@
     "db:status": "tsx src/shared/infra/database/cli.ts status",
     "db:reset": "tsx src/shared/infra/database/cli.ts reset",
     "db:migration": "tsx src/shared/infra/database/cli.ts migration",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "replay": "node dist/modules/ai-platform/infra/cli/replay.cli.js"
   },
   "dependencies": {
     "@langchain/core": "^1.5.5",

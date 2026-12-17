@@ -62,6 +62,8 @@ Then sign in with the default local user (see [docs/authentication.md](docs/auth
 | `make db-reset` | Drop every table, migrate and seed again |
 | `make db-migration create_campaigns` | Create an empty migration file (register it in `back-end/src/shared/infra/database/data-source.ts`) |
 | `make db-shell` | Open `psql` on the development database |
+| `make catalog-export` | Copy the published catalog into `catalog/brevo.catalog.json` |
+| `make replay` | Replay the catalog with a fresh agent per action and mark what it reproduced (`ONLY=get_lists,create_list` for some actions); evidence in `evidence/replay/` |
 | `make test` | Unit tests + e2e tests (the e2e suite uses the real PostgreSQL, database `dictate_test`) |
 | `make log` | Follow the API log file live, pretty printed (see [Logs](#logs)); `make logs-api` is the same |
 | `make logs-api-errors` | Last warnings and errors from the API log |

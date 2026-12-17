@@ -1,6 +1,7 @@
 import { InvalidCredentialError } from '#modules/integrations/domain/errors.js';
 import type { AccountInfo } from '#modules/integrations/domain/account-info.js';
 import type { IntegrationDefinition } from '#modules/integrations/domain/integration-definition.js';
+import { brevoReplayCases } from './brevo.replay-cases.js';
 import { brevoPrivateActions } from './brevo.private-actions.js';
 
 const API_BASE_URL = 'https://api.brevo.com/v3';
@@ -62,10 +63,42 @@ export const brevoIntegration: IntegrationDefinition = {
     blockedOperations: {
       emailCampaigns_updateCampaignStatus: 'Changing a campaign status to "queued" schedules a send, which the MVP does not allow.',
       contacts_importContacts: 'Bulk imports are not exposed in the MVP.',
+      contacts_createDoiContact: 'Sends a double opt-in confirmation email (outbound), which the MVP does not allow.',
+    },
+    // Brevo's published contact-management.json describes this body as a oneOf of three
+    // "Reference to ContactsAddContactToListRequest0/1/2" placeholders whose schemas are missing.
+    inputOverrides: {
+      contacts_addContactToList: {
+        input: {
+          type: 'object',
+          properties: {
+            listId: { type: 'integer', description: 'ID of the list' },
+            emails: {
+              type: 'array',
+              items: { type: 'string', format: 'email' },
+              maxItems: 150,
+              description: 'Emails of existing contacts to add. Use exactly one of emails, ids or extIds.',
+            },
+            ids: { type: 'array', items: { type: 'integer' }, maxItems: 150, description: 'IDs of existing contacts to add.' },
+            extIds: { type: 'array', items: { type: 'string' }, maxItems: 150, description: 'EXT_ID attributes of existing contacts to add.' },
+          },
+          required: ['listId'],
+          additionalProperties: false,
+        },
+        params: [
+          { name: 'listId', in: 'path' },
+          { name: 'emails', in: 'body' },
+          { name: 'ids', in: 'body' },
+          { name: 'extIds', in: 'body' },
+        ],
+        source: 'https://developers.brevo.com/reference/add-contact-to-list',
+      },
     },
   },
 
   privateActions: brevoPrivateActions,
+
+  replayCases: brevoReplayCases,
 
   suggestions: ['Create a contact', 'Create a draft campaign', 'List my campaigns', 'Create a welcome workflow and leave it inactive'],
 };
