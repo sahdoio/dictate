@@ -178,7 +178,10 @@ export class ExecuteActionUseCase {
       if (res.ok) return { ok: true, actionId, status: res.status, data: res.data };
 
       const upstream = (res.data as { message?: string } | null)?.message ?? (typeof res.data === 'string' ? res.data.slice(0, 200) : undefined);
-      const [code, message] = STATUS_ERRORS[res.status] ?? ['upstream_error', `The product returned an error (${res.status})`];
+      const [code, message] =
+        action.auth.type === 'session' && (res.status === 401 || res.status === 403)
+          ? (['invalid_credential', 'The private-access credential was rejected, most likely because the login expired. Paste a new one in Connect → Private actions access'] as const)
+          : (STATUS_ERRORS[res.status] ?? ['upstream_error', `The product returned an error (${res.status})`]);
       return { ok: false, actionId, code, status: res.status, message: upstream ? `${message}: ${upstream}` : message };
     } catch (err) {
       if (err instanceof ProductUnreachableError) {

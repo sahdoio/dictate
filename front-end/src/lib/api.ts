@@ -40,7 +40,20 @@ export type Connection = {
   integrationId?: string;
   account?: { email?: string; companyName?: string };
   privateAccess?: "configured" | "missing";
+  privateAccessUpdatedAt?: string;
+  privateAccessGuide?: PrivateAccessGuide;
   suggestions?: string[];
+};
+
+export type PrivateAccessGuide = {
+  credentialName: string;
+  openUrl: string;
+  requestHost: string;
+  requestFilter: string;
+  why: string;
+  revoke: string;
+  expiry: string;
+  actions: { id: string; name: string }[];
 };
 
 // ---------- Discovery ----------
@@ -229,6 +242,7 @@ export const api = {
       method: "POST",
       body: { credential },
     }),
+  clearPrivateAccess: () => apiFetch<Connection>("/connection/private-access", { method: "DELETE" }),
 
   startDiscovery: () => apiFetch<DiscoveryRun>("/discovery/runs", { method: "POST" }),
   getLatestRun: () => apiFetch<DiscoveryRun>("/discovery/runs/latest"),

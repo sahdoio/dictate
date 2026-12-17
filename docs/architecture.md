@@ -9,11 +9,11 @@ How Dictate works today, end to end: how actions are discovered, what the agent 
 | Agents | **1**: the chat agent (LangChain.js `createAgent`, native tool calling). No sub-agents, no multi-agent orchestration. |
 | Other LLM calls | **1 non-agent step**: discovery asks the LLM (structured output, Zod) to name, describe, categorize and classify each API operation. It calls no tools. |
 | Model | Server-side only: `LLM_PROVIDER=openai`, `LLM_MODEL=gpt-4.1-mini`, temperature 0. |
-| Tools | Generated from the catalog, **one tool per enabled action**, never hand-written. With the local Brevo catalog: **48 actions discovered, 31 enabled = 31 tools** offered per turn. |
-| Tool mix (enabled) | Contacts 20 · Email campaigns 7 · Automation 3 · Account 1. HTTP: 19 GET, 7 POST, 5 PUT. No DELETE. |
-| Disabled actions | 17: destructive (delete…), outbound (send campaign, send test, export, report, double opt-in) and the private action pending capture. |
-| Public / private | 47 public, 1 private (`create_welcome_workflow`, disabled until its endpoint capture exists). |
-| Verification status | **28 `reproduced` by a fresh agent** (`make replay`, evidence in `evidence/replay/`); the rest `documented`. The private action is not reproduced yet. |
+| Tools | Generated from the catalog, **one tool per enabled action**, never hand-written. With the local Brevo catalog: **48 actions discovered, 32 enabled = 32 tools** offered per turn. |
+| Tool mix (enabled) | Contacts 20 · Email campaigns 7 · Automation 4 · Account 1. HTTP: 19 GET, 8 POST, 5 PUT. No DELETE. |
+| Disabled actions | 16: destructive (delete…) and outbound (send campaign, send test, export, report, double opt-in). |
+| Public / private | 47 public, 1 private (`create_welcome_workflow`: captured from the dashboard, `POST workflow-apis.brevo.com/v1/workflow/create`, authenticated with the user's Brevo cookie). |
+| Verification status | **28 `reproduced` by a fresh agent** (`make replay`, evidence in `evidence/replay/`); the private action `observed` (captured, waiting for its fresh-chat run); the rest `documented`. |
 | RAG / vector search | **None**, on purpose. The agent reads live data through tools; there is no knowledge base that would justify embeddings yet. |
 | Evals | **None yet** (issue #13). Unit tests (11) and e2e tests against PostgreSQL (11) cover the plumbing, not model quality. |
 | Observability | Structured logs (pino), traces (OpenTelemetry → Collector → Jaeger), and an append-only `audit_events` table, all correlated by request id and trace id. |
@@ -105,7 +105,7 @@ sequenceDiagram
   alt no connection or empty catalog
     Chat-->>UI: fixed answer, no LLM call (turn "blocked")
   else
-    Chat->>Agent: system prompt + last 20 messages + 31 tools
+    Chat->>Agent: system prompt + last 20 messages + 32 tools
     loop up to 8 tool calls, 60 s
       Agent->>LLM: messages + tool schemas
       LLM-->>Agent: tool call (action id + arguments)

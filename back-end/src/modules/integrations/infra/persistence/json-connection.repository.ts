@@ -12,6 +12,7 @@ type StoredConnection = {
   account: AccountInfo;
   apiKeyEnc: string;
   privateCredentialEnc?: string;
+  privateCredentialSetAt?: string;
   connectedAt: string;
 };
 
@@ -38,6 +39,15 @@ export class JsonConnectionRepository extends ConnectionRepository {
     const all = this.store.read() ?? {};
     if (!all[userId]) return;
     all[userId].privateCredentialEnc = this.box.encrypt(credential);
+    all[userId].privateCredentialSetAt = new Date().toISOString();
+    this.store.write(all);
+  }
+
+  clearPrivateCredential(userId: string): void {
+    const all = this.store.read() ?? {};
+    if (!all[userId]) return;
+    delete all[userId].privateCredentialEnc;
+    delete all[userId].privateCredentialSetAt;
     this.store.write(all);
   }
 

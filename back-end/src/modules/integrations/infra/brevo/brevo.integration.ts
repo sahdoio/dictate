@@ -97,6 +97,15 @@ export const brevoIntegration: IntegrationDefinition = {
   },
 
   privateActions: brevoPrivateActions,
+  privateAccess: {
+    credentialName: 'Cookie',
+    openUrl: 'https://app.brevo.com/automation/automations',
+    requestHost: 'workflow-apis.brevo.com',
+    requestFilter: 'workflow/listing',
+    why: "Creating automations is only possible in Brevo's dashboard, not in its public API. Dictate calls the same endpoint the dashboard calls, signed in as you, so it needs the cookie your browser sends to Brevo.",
+    revoke: 'Sign out of Brevo. The copied cookie stops working right away.',
+    expiry: 'The cookie expires when your Brevo login does. If a private action reports that the credential was rejected, paste a new one here.',
+  },
 
   replayCases: brevoReplayCases,
 

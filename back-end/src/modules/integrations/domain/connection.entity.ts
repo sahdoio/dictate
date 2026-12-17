@@ -6,6 +6,8 @@ export type Connection = {
   account: AccountInfo;
   connectedAt: string;
   hasPrivateCredential: boolean;
+  /** When the private credential was last saved. */
+  privateCredentialSetAt?: string;
 };
 
 export type ConnectionCredentials = { apiKey: string; privateCredential?: string };

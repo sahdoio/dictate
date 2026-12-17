@@ -16,7 +16,7 @@ Last updated: 2026-12-17.
 | Chat → public action | Email campaigns listed (`get_email_campaigns`) and contact lists listed (`get_lists`) | Chat, 2026-12-17 |
 | Persistence | Conversation stored in PostgreSQL; `action.executed`, `chat.message` and `chat.turn` audit events with request id and trace id; account email masked in the audit payload | `messages` and `audit_events` tables |
 | Run | `make go` starts the whole stack in Docker; API and web return 200 | Local run |
-| **Fresh-agent replay** | **28 of the 31 enabled actions reproduced**, each in a new conversation, writes confirmed through the public API (folders, lists, attributes, contacts, add contact to list, draft campaigns, image upload, account, segments, workflows list) | `make replay`, [evidence/replay/](../evidence/replay/), [catalog/](../catalog/) |
+| **Fresh-agent replay** | **28 of the 31 enabled public actions reproduced**, each in a new conversation, writes confirmed through the public API (folders, lists, attributes, contacts, add contact to list, draft campaigns, image upload, account, segments, workflows list) | `make replay`, [evidence/replay/](../evidence/replay/), [catalog/](../catalog/) |
 
 ## 2. Remaining tests on the public flow
 
@@ -45,7 +45,7 @@ Run them with the stack up (`make go`), signed in as `demo@dictate.dev`.
 | 2.3.1 | Run discovery and watch it | Five steps progress to done; the summary shows total, public, private and enabled counts | ⬜ |
 | 2.3.2 | Open 3–4 actions in the catalog (e.g. `create_contact`, `add_contact_to_list`, `create_email_campaign`) and compare with Brevo's API reference | Name, description, input schema and method/path match the docs ("accuracy matters more than volume") | ⬜ |
 | 2.3.3a | Catalog → *Reproduced by a fresh agent* | 28 actions, each with its evidence path and date | ⬜ |
-| 2.3.3 | Find `create_welcome_workflow` | Shown as `private`, `documented`, disabled, with the reason | ⬜ |
+| 2.3.3 | Find `create_welcome_workflow` | Shown as `private`, `observed`, enabled, with `evidence/create_welcome_workflow/capture.md` as its source | ⬜ |
 | 2.3.4 | Find a destructive or outbound action (e.g. `delete_contact`, `send_email_campaign_now`) | Disabled, with the reason | ⬜ |
 
 ### 2.4 Chat: the scenario from the brief
@@ -99,20 +99,20 @@ This is the part of the take-home that shows Dictate can go beyond the documente
 
 | Piece | Where | State |
 | --- | --- | --- |
-| Catalog entry `create_welcome_workflow` (`private`, input `name`, output `id`) | `back-end/src/modules/integrations/infra/brevo/brevo.private-actions.ts` | ✅ Defined |
+| Catalog entry `create_welcome_workflow` (`private`, input `workflow_name`, output `scenario_id`) | `back-end/src/modules/integrations/infra/brevo/brevo.private-actions.ts` | ✅ Defined |
 | Merged into the catalog by discovery (step `merge_private_actions`) | `run-discovery.use-case.ts` | ✅ |
-| Private credential field (**Connect → Private actions access**), stored encrypted, injected as the `Cookie` header | Connect screen, `execute-action.use-case.ts` | ✅ |
+| Guided credential setup (**Connect → Private actions access**): five steps per browser, paste check, save, replace, remove. Stored encrypted, injected as the `Cookie` header | `connect/private-access-setup.tsx`, `brevo.integration.ts` (`privateAccess`), `execute-action.use-case.ts` | ✅ |
 | Independent check: after success, call `get_workflow` with the new ID and assert `status = inactive` | `brevo.private-actions.ts` (`check`) | ✅ |
 | On a passing check: write `evidence/create_welcome_workflow/reproduction-<date>.json`, mark the action `reproduced`, record `action.verified` in the audit | `execute-action.use-case.ts` | ✅ |
-| **The real endpoint** the dashboard calls to create the workflow | `transport.path` is `/__pending_capture__` | ❌ **Missing** |
-| Capture evidence | `evidence/create_welcome_workflow/` | ❌ **Missing** |
-| `enabled` | `false` | ❌ Disabled until the capture exists |
+| The real endpoint: `POST https://workflow-apis.brevo.com/v1/workflow/create`, template fields as body defaults | `brevo.private-actions.ts` (`transport`) | ✅ Captured 2026-12-17 |
+| Capture evidence | `evidence/create_welcome_workflow/capture.md` | ✅ |
+| `enabled`, `verification.status` | `true`, `observed` | ✅ |
 
-**So today this test fails by design:** the agent sees no tool for it and says the action is not available. The machinery is ready; the one missing input is how Brevo's dashboard creates the workflow.
+**What is left is the run itself** (steps D to G): paste the cookie, run from a fresh chat, verify, commit the reproduction.
 
 ### 3.4 How to make it pass
 
-**Step A: capture the call (you, in the browser, on your own Brevo test account).**
+**Step A: capture the call.** ✅ Done on 2026-12-17; see `evidence/create_welcome_workflow/capture.md`. Kept here for the next private action.
 
 1. Sign in to Brevo, open DevTools → **Network**, filter by `Fetch/XHR`, tick **Preserve log**.
 2. Go to **Automations**, choose the **Welcome message** template and create the workflow. Do not activate it.
@@ -120,12 +120,12 @@ This is the part of the take-home that shows Dictate can go beyond the documente
 4. Write down: method, full URL, request headers (only their **names**: is it `Cookie`? an `Authorization` header? an `x-csrf-token`?), request body, response status and body.
 5. Take a screenshot of the template card, with no personal data visible.
 
-**Step B: save the evidence, sanitized.** Follow `.claude/skills/record-private-action-evidence/SKILL.md`:
+**Step B: save the evidence, sanitized.** ✅ Done. Follow `.claude/skills/record-private-action-evidence/SKILL.md`:
 
 - Create `evidence/create_welcome_workflow/capture.md` (what you did, when, and the request/response with every cookie, token, CSRF value, email and account ID replaced by `<redacted>`) and `ui-entry.png`.
 - Run the grep from the skill; it must print `clean`.
 
-**Step C: fill in the action in code** (`brevo.private-actions.ts`):
+**Step C: fill in the action in code** (`brevo.private-actions.ts`). ✅ Done.
 
 - `transport`: the captured method, base URL and path; `params` for the user-provided fields (e.g. `name`); `bodyDefaults` for the fixed template fields from the captured body.
 - `credentialHeader` / `credentialPrefix`: what the request actually authenticates with.
@@ -134,7 +134,18 @@ This is the part of the take-home that shows Dictate can go beyond the documente
 - `enabled: true`, remove `disabledReason`.
 - Run **Discovery** again so the catalog picks up the change, and check that the catalog shows the action as `private`, `observed`, enabled.
 
-**Step D: give Dictate the private credential.** In **Connect → Private actions access**, paste the credential the capture showed (for a dashboard session, the session cookie of **your own** test account). It is stored encrypted and never reaches the model, the logs or the audit.
+**Step D: give Dictate the private credential.** Open **Connect → Private actions access** and follow its five steps: open Brevo Automations, open the developer tools (instructions for Chrome/Edge/Brave/Arc, Firefox and Safari), filter the Network tab by `workflow/listing`, copy the `cookie` request header, paste and save. The field accepts the bare value or the whole `Cookie:` line and says how many cookies it recognised without showing them. It is stored encrypted and never reaches the model, the logs or the audit. **Sign out of Brevo after the demo** to revoke it; **Remove saved cookie** deletes it from Dictate.
+
+Regression checks for this screen:
+
+| # | Do | Expect |
+| --- | --- | --- |
+| D.1 | Open Connect while connected, with no cookie saved | Section open, badge *Not configured*, 5 steps, the browser tab matching your browser |
+| D.2 | Paste an API key (`xkeysib-…`) | Amber hint *looks like an API key*; saving returns a 400 with the same message |
+| D.3 | Paste the copied `Cookie:` line | Hint *N cookies pasted*; Save → *Configured* with the date |
+| D.4 | Reload the page | Still *Configured*; the value is never shown |
+| D.5 | **Remove saved cookie** | Back to *Not configured*; `connection.private_access_removed` in the audit |
+| D.6 | With an expired cookie, ask for the private action | The agent reports that the credential was rejected and points to Connect → Private actions access |
 
 **Step E: run it from a fresh chat (this is the demo).**
 
