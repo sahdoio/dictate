@@ -1,14 +1,17 @@
 # Local setup
 
-Hybrid setup: **PostgreSQL runs in Docker** (`docker-compose.yml`); the **API (NestJS, `back-end/`)
-and the web app (Next.js, `front-end/`) run on the host** with hot reload. Every `Makefile` target
-loads the root `.env`, which the API, the database scripts, the tests and docker compose also read.
+**Everything runs in Docker** (`docker-compose.yml`): PostgreSQL, the telemetry stack, the **API
+(NestJS, `back-end/`)** and the **web app (Next.js, `front-end/`)**, with hot reload (the repository is
+bind-mounted into the app containers). Every `Makefile` target loads the root `.env`, which the API,
+the database scripts, the tests and docker compose also read.
+
+`make go-local` keeps the previous hybrid setup (infrastructure in Docker, both apps on the host);
+it needs Node.js and pnpm.
 
 ## Requirements
 
-- Node.js 22.22+ or 24.15+
-- pnpm (`corepack enable`, or `npm i -g pnpm`)
 - Docker (Docker Desktop or OrbStack)
+- Only for `make go-local`, tests and lint on the host: Node.js 22.22+ or 24.15+ and pnpm (`corepack enable`)
 - `make` and `openssl` (preinstalled on macOS and most Linux distributions)
 - An OpenAI API key with credits, for the chat and the LLM step of discovery
 - A Brevo account (the free plan works) and an API key from it, to connect in the app
@@ -23,14 +26,14 @@ It:
 
 1. creates `.env` from `.env.example` and generates `CREDENTIALS_SECRET` and `JWT_SECRET`;
 2. starts PostgreSQL on `:5442` (databases `dictate` and `dictate_test`), the OpenTelemetry Collector (`:4319`) and Jaeger (`:16687`), and waits until they are healthy;
-3. installs dependencies (`pnpm install`);
-4. applies the migrations and seeds the default user;
-5. starts both apps:
+3. installs dependencies in a one-shot `deps` container (`pnpm install`, into Docker volumes);
+4. applies the migrations and seeds the default user (in the `api` container, before it starts);
+5. starts both apps in containers and follows their logs (Ctrl+C stops following, `make down` stops the stack):
    - Web: http://localhost:3000
    - API: http://localhost:4001/api/health
    - Traces (Jaeger): http://localhost:16687
 
-**Before the first chat**, set your OpenAI key in `.env` (the API reloads on save):
+**Before the first chat**, set your OpenAI key in `.env`, then run `make go` again so the API container is recreated with it:
 
 ```bash
 OPENAI_API_KEY=sk-...
