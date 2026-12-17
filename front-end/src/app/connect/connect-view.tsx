@@ -13,6 +13,7 @@ import {
   Spinner,
 } from "@/components/ui";
 import { api, errorMessage, type AuthMethod, type Integration } from "@/lib/api";
+import { PrivateAccessSetup } from "./private-access-setup";
 
 export function ConnectView() {
   const { connection, loading, error: connectionError, refresh } = useConnection();
@@ -41,7 +42,7 @@ export function ConnectView() {
         ) : (
           <ConnectFlow />
         )}
-        {connected && <PrivateAccessSection />}
+        {connected && <PrivateAccessSetup />}
       </div>
     </>
   );
@@ -280,81 +281,6 @@ function ApiKeyForm({ integrationId, method }: { integrationId: string; method: 
         </button>
       </div>
     </form>
-  );
-}
-
-function PrivateAccessSection() {
-  const { connection, setConnection } = useConnection();
-  const [open, setOpen] = useState(false);
-  const [credential, setCredential] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
-
-  const configured = connection?.privateAccess === "configured";
-
-  const save = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!credential.trim()) return;
-    setBusy(true);
-    setError(null);
-    setSaved(false);
-    try {
-      setConnection(await api.setPrivateAccess(credential.trim()));
-      setCredential("");
-      setSaved(true);
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <section className="rounded-lg border border-zinc-200">
-      <button
-        type="button"
-        onClick={() => setOpen((value) => !value)}
-        aria-expanded={open}
-        className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left"
-      >
-        <span className="flex items-center gap-3">
-          <span className="text-sm font-semibold text-zinc-900">Private actions access</span>
-          <Badge className={configured ? "bg-emerald-100 text-emerald-700" : "bg-zinc-100 text-zinc-600"}>
-            {configured ? "Configured" : "Not configured"}
-          </Badge>
-        </span>
-        <span className="text-xs text-zinc-500">{open ? "Hide" : "Show"}</span>
-      </button>
-      {open && (
-        <form onSubmit={save} className="flex flex-col gap-3 border-t border-zinc-200 px-5 py-4">
-          <p className="text-sm text-zinc-600">
-            Optional. Required only for private actions that are not available in Brevo&apos;s public API. See the
-            README for how to obtain it.
-          </p>
-          <label htmlFor="private-credential" className="sr-only">
-            Private access credential
-          </label>
-          <input
-            id="private-credential"
-            type="password"
-            autoComplete="off"
-            value={credential}
-            onChange={(event) => setCredential(event.target.value)}
-            placeholder={configured ? "Replace the stored credential" : "Paste the credential"}
-            className={inputClass}
-          />
-          {error && <ErrorNotice>{error}</ErrorNotice>}
-          {saved && <p className="text-sm text-emerald-700">Private access saved.</p>}
-          <div>
-            <button type="submit" className={buttonSecondary} disabled={busy || !credential.trim()}>
-              {busy && <Spinner className="h-3 w-3" />}
-              Save
-            </button>
-          </div>
-        </form>
-      )}
-    </section>
   );
 }
 

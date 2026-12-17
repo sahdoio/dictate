@@ -6,6 +6,7 @@ export type AuditEventType =
   | 'connection.connected'
   | 'connection.failed'
   | 'connection.private_access_configured'
+  | 'connection.private_access_removed'
   | 'connection.disconnected'
   | 'discovery.finished';
 

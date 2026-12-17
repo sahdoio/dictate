@@ -4,9 +4,8 @@ import type { PrivateActionDefinition } from '#modules/integrations/domain/priva
  * Private actions: operations available to an authenticated Brevo user in the dashboard
  * that are not part of the public API reference. Each one carries its evidence.
  *
- * The transport below is filled in from the sanitized capture in
- * evidence/create_welcome_workflow/capture.md. Until that capture exists the action
- * stays disabled and its verification status stays "documented".
+ * The transport below comes from the sanitized capture in
+ * evidence/create_welcome_workflow/capture.md.
  */
 export const brevoPrivateActions: PrivateActionDefinition[] = [
   {
@@ -16,39 +15,48 @@ export const brevoPrivateActions: PrivateActionDefinition[] = [
       product: 'brevo',
       name: 'Create welcome workflow from template',
       description:
-        'Creates a new automation workflow from Brevo\'s "Welcome message" template and leaves it inactive (not running). Use when the user asks for a welcome / onboarding automation. Returns the new workflow ID.',
+        'Creates a new automation workflow from Brevo\'s "Welcome message" template (contact added to list → wait 2 days → send an email). The workflow is created inactive: it sends nothing until someone completes and activates it in Brevo. Use when the user asks for a welcome / onboarding automation. Returns the new workflow ID as scenario_id.',
       category: 'Automation',
       classification: 'private',
       auth: { type: 'session' },
       input: {
         type: 'object',
         properties: {
-          name: { type: 'string', description: 'Workflow name shown in Brevo. Defaults to "Welcome message".' },
+          workflow_name: { type: 'string', minLength: 1, maxLength: 200, description: 'Workflow name shown in Brevo. Defaults to "Welcome message".' },
         },
         additionalProperties: false,
       },
-      output: { type: 'object', properties: { id: { type: 'integer' } } },
+      output: { type: 'object', properties: { scenario_id: { type: 'integer', description: 'ID of the new workflow (same ID as get_workflow).' } } },
       transport: {
         method: 'POST',
-        baseUrl: 'https://app.brevo.com',
-        path: '/__pending_capture__',
-        params: [{ name: 'name', in: 'body' }],
+        baseUrl: 'https://workflow-apis.brevo.com',
+        path: '/v1/workflow/create',
+        params: [{ name: 'workflow_name', in: 'body' }],
+        bodyDefaults: {
+          workflow_name: 'Welcome message',
+          workflow_desc: 'Send a welcome message after a subscriber joins your list.',
+          multiple_trigger: false,
+          premade_id: 1,
+          is_new_editor: true,
+          premade_lang: 'en',
+        },
       },
       sources: [
+        { kind: 'ui_capture', ref: 'evidence/create_welcome_workflow/capture.md' },
         { kind: 'docs', ref: 'https://help.brevo.com/hc/en-us/articles/15476926804370' },
         { kind: 'openapi', ref: 'Public API documents only automation_listWorkflows / automation_getWorkflow (read).' },
       ],
       verification: {
-        status: 'documented',
-        note: 'Available in the dashboard (template gallery). Internal endpoint capture pending.',
+        status: 'observed',
+        evidence: 'evidence/create_welcome_workflow/capture.md',
+        note: 'Captured from the dashboard template gallery (Automations → Create an automation → Welcome message).',
       },
-      enabled: false,
-      disabledReason: 'Waiting for the sanitized capture of the dashboard endpoint.',
+      enabled: true,
     },
     check: {
       readActionId: 'get_workflow',
       buildReadArgs: (response) => {
-        const id = (response as { id?: number | string } | null)?.id;
+        const id = (response as { scenario_id?: number | string } | null)?.scenario_id;
         return id === undefined ? null : { workflowId: Number(id) };
       },
       assert: (read) => {

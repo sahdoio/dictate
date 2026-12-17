@@ -33,6 +33,11 @@ export class ConnectionController {
     return this.useCases.setPrivateAccess(userId, body?.credential ?? '');
   }
 
+  @Delete('connection/private-access')
+  clearPrivateAccess(@CurrentUserId() userId: string) {
+    return this.useCases.clearPrivateAccess(userId);
+  }
+
   @Delete('connection')
   disconnect(@CurrentUserId() userId: string) {
     return this.useCases.disconnect(userId);

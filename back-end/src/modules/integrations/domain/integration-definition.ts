@@ -21,6 +21,27 @@ export type InputOverride = {
   source: string;
 };
 
+/**
+ * How a user obtains the credential for private actions, shown step by step on the Connect screen.
+ * Only product facts live here; how to open each browser's developer tools is generic UI copy.
+ */
+export type PrivateAccessGuide = {
+  /** What the user copies, e.g. "Cookie". It is also the request header the executor sets. */
+  credentialName: string;
+  /** Page to open while signed in to the product. */
+  openUrl: string;
+  /** Host of the requests that carry the credential. */
+  requestHost: string;
+  /** Text to type in the Network filter to find one such request after opening openUrl. */
+  requestFilter: string;
+  /** Why the credential is needed, in one sentence. */
+  why: string;
+  /** How the user revokes it in the product. */
+  revoke: string;
+  /** When the user has to paste a new one. */
+  expiry: string;
+};
+
 export type OpenApiSource = {
   url: string;
   /** Include operations with any of these tags. */
@@ -48,6 +69,8 @@ export interface IntegrationDefinition {
     inputOverrides?: Record<string, InputOverride>;
   };
   privateActions: PrivateActionDefinition[];
+  /** Step-by-step instructions for the private-actions credential. Required when privateActions is not empty. */
+  privateAccess?: PrivateAccessGuide;
   /** Chat suggestions shown after connecting. */
   suggestions: string[];
   /** Requests a fresh agent replays to prove catalog actions work end to end (`make replay`). */

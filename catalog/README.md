@@ -10,6 +10,6 @@ Each action has a stable `id`, a business `name` and `description`, a `category`
 | `observed` | A private action seen in the product UI, with a capture in `evidence/` |
 | `reproduced` | A **fresh agent** (a new conversation in the app) ran it successfully and, for actions that change data, an independent public read confirmed it. `evidence` points to the replay report |
 
-At the time of this export: 48 actions (47 public, 1 private), 31 enabled, **28 reproduced by a fresh agent**. Replay evidence: [`evidence/replay/`](../evidence/replay/). The three enabled actions not reproduced need data the test account does not have (a sent A/B campaign, an existing automation workflow). Destructive and outbound actions are disabled and never replayed.
+At the time of this export: 48 actions (47 public, 1 private), 32 enabled, **28 reproduced by a fresh agent**, and the private action `observed`. Replay evidence: [`evidence/replay/`](../evidence/replay/). The three enabled actions not reproduced need data the test account does not have (a sent A/B campaign, an existing automation workflow). Destructive and outbound actions are disabled and never replayed.
 
 No credentials, session data or account data are stored in the catalog.
