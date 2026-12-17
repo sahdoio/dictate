@@ -1,4 +1,4 @@
-import type { OpenApiSource } from '../domain/integration-definition.js';
+import type { OpenApiSource } from '#modules/integrations/domain/integration-definition.js';
 
 type Json = Record<string, unknown>;
 const METHODS = ['get', 'post', 'put', 'patch', 'delete'] as const;

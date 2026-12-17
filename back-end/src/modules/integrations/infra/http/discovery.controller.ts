@@ -1,6 +1,6 @@
 import { Controller, Get, Param, Post } from '@nestjs/common';
-import { CurrentUserId } from '../../../iam/infra/http/auth.decorators.js';
-import { RunDiscoveryUseCase } from '../../application/run-discovery.use-case.js';
+import { CurrentUserId } from '#modules/iam/infra/http/auth.decorators.js';
+import { RunDiscoveryUseCase } from '#modules/integrations/application/run-discovery.use-case.js';
 
 @Controller('discovery/runs')
 export class DiscoveryController {

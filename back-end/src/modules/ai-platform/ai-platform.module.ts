@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { AuditModule } from '../audit/audit.module.js';
-import { IntegrationsModule } from '../integrations/integrations.module.js';
+import { AuditModule } from '#modules/audit/audit.module.js';
+import { IntegrationsModule } from '#modules/integrations/integrations.module.js';
 import { ChatUseCase } from './application/chat.use-case.js';
 import { AgentRunner } from './application/ports/agent-runner.port.js';
 import { ConversationRepository } from './domain/conversation.repository.js';

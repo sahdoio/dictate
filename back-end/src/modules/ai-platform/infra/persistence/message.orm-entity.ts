@@ -1,5 +1,5 @@
 import { Column, CreateDateColumn, Entity, PrimaryColumn } from 'typeorm';
-import type { ToolCallRecord } from '../../domain/conversation.entity.js';
+import type { ToolCallRecord } from '#modules/ai-platform/domain/conversation.entity.js';
 
 @Entity('messages')
 export class MessageOrmEntity {

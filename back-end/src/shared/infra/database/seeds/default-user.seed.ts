@@ -1,7 +1,7 @@
 import type { DataSource } from 'typeorm';
-import { env } from '../../../../config/env.js';
-import { hashPassword } from '../../../../modules/iam/infra/security/scrypt-password-hasher.js';
-import { UserOrmEntity } from '../../../../modules/iam/infra/persistence/user.orm-entity.js';
+import { env } from '#config/env.js';
+import { hashPassword } from '#modules/iam/infra/security/scrypt-password-hasher.js';
+import { UserOrmEntity } from '#modules/iam/infra/persistence/user.orm-entity.js';
 
 /** Creates the default local user. Idempotent: running it twice keeps one user. */
 export async function seedDefaultUser(ds: DataSource): Promise<{ created: boolean; email: string }> {

@@ -1,7 +1,7 @@
 import { tool } from 'langchain';
-import type { CatalogAction } from '../../../integrations/domain/catalog-action.entity.js';
-import type { ExecutionResult } from '../../../integrations/application/execute-action.use-case.js';
-import type { ToolCallRecord } from '../../domain/conversation.entity.js';
+import type { CatalogAction } from '#modules/integrations/domain/catalog-action.entity.js';
+import type { ExecutionResult } from '#modules/integrations/application/execute-action.use-case.js';
+import type { ToolCallRecord } from '#modules/ai-platform/domain/conversation.entity.js';
 
 const MAX_RESULT_CHARS = 6_000;
 

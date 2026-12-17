@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { JsonStore } from '../../../../shared/infra/persistence/json-store.js';
-import { DiscoveryRunRepository } from '../../domain/discovery-run.repository.js';
-import { type DiscoveryRun } from '../../domain/discovery-run.entity.js';
+import { JsonStore } from '#shared/infra/persistence/json-store.js';
+import { DiscoveryRunRepository } from '#modules/integrations/domain/discovery-run.repository.js';
+import { type DiscoveryRun } from '#modules/integrations/domain/discovery-run.entity.js';
 
 const KEEP_LAST = 20;
 

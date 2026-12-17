@@ -1,9 +1,9 @@
 import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
-import { AuditTrail } from '../../audit/application/audit-trail.js';
-import { log } from '../../../shared/infra/logging/logger.js';
-import { ConnectionRepository } from '../domain/connection.repository.js';
-import { InvalidCredentialError } from '../domain/errors.js';
-import { IntegrationRegistry } from '../domain/integration-registry.js';
+import { AuditTrail } from '#modules/audit/application/audit-trail.js';
+import { log } from '#shared/infra/logging/logger.js';
+import { ConnectionRepository } from '#modules/integrations/domain/connection.repository.js';
+import { InvalidCredentialError } from '#modules/integrations/domain/errors.js';
+import { IntegrationRegistry } from '#modules/integrations/domain/integration-registry.js';
 
 export type ConnectionView = {
   status: 'connected' | 'missing';

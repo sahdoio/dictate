@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import type { DataSource } from 'typeorm';
-import { newId } from '../../../../shared/domain/ids.js';
-import { type ChatMessage, type Conversation } from '../../domain/conversation.entity.js';
-import { ConversationRepository } from '../../domain/conversation.repository.js';
+import { newId } from '#shared/domain/ids.js';
+import { type ChatMessage, type Conversation } from '#modules/ai-platform/domain/conversation.entity.js';
+import { ConversationRepository } from '#modules/ai-platform/domain/conversation.repository.js';
 import { ConversationOrmEntity } from './conversation.orm-entity.js';
 import { MessageOrmEntity } from './message.orm-entity.js';
 

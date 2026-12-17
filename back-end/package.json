@@ -6,6 +6,12 @@
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
+  "imports": {
+    "#config/*": "./dist/config/*",
+    "#shared/*": "./dist/shared/*",
+    "#modules/*": "./dist/modules/*",
+    "#src/*": "./dist/*"
+  },
   "scripts": {
     "build": "nest build",
     "deploy": "nest deploy",
