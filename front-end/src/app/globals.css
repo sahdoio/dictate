@@ -78,3 +78,24 @@ h3 {
   font-family: var(--font-app-display), var(--font-app-sans), ui-sans-serif, system-ui, sans-serif;
   letter-spacing: -0.02em;
 }
+
+/* Chat: messenger-style wallpaper and typing indicator. */
+.chat-wallpaper {
+  background-color: #f4f3f8;
+  background-image: radial-gradient(rgba(99, 102, 241, 0.07) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+.typing-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: #a1a1aa;
+  animation: typing-bounce 1.2s infinite ease-in-out;
+}
+@keyframes typing-bounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .typing-dot { animation: none; }
+}
