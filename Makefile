@@ -76,7 +76,11 @@ logs: ## Follow the container logs (PostgreSQL)
 
 log: ## Follow the API log file live, pretty printed (back-end/logs/current.log)
 	@test -e back-end/logs/current.log || (echo "No API log yet: start the API with make go or make api." && exit 1)
-	tail -n 50 -F back-end/logs/current.log | $(API) exec pino-pretty --translateTime SYS:HH:MM:ss.l --ignore pid,hostname
+	@if command -v pnpm >/dev/null 2>&1; then \
+		tail -n 50 -F back-end/logs/current.log | $(API) exec pino-pretty --translateTime SYS:HH:MM:ss.l --ignore pid,hostname; \
+	else \
+		$(APP) exec api sh -c 'tail -n 50 -F back-end/logs/current.log | back-end/node_modules/.bin/pino-pretty --colorize --translateTime SYS:HH:MM:ss.l --ignore pid,hostname'; \
+	fi
 
 logs-api: log ## Same as make log
 
