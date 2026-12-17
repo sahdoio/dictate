@@ -11,7 +11,7 @@ The template has three steps: *Contact added to list* → *Wait 2 days* → *Sen
 
 ## The request that creates the workflow
 
-Of all the requests the click triggered, only one creates something in Brevo. The others went to analytics and screen-recording hosts (`fsrelay.brevo.com`, `px.ads.linkedin.com`, `ph.brevo.com`) and are not part of the action.
+Of all the requests the click triggered, only one creates something in Brevo. The others were page analytics and are not part of the action.
 
 ```http
 POST https://workflow-apis.brevo.com/v1/workflow/create
