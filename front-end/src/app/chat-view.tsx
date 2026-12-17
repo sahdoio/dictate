@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useConnection } from "@/components/connection-context";
-import { buttonPrimary, buttonSecondary, ErrorNotice, Spinner } from "@/components/ui";
+import { ErrorNotice, Spinner } from "@/components/ui";
 import { api, ApiError, errorMessage, type Message, type ToolCall } from "@/lib/api";
 
 const STORAGE_KEY = "dictate.conversationId";
@@ -18,7 +18,32 @@ export function ChatView() {
   const [sending, setSending] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const [atBottom, setAtBottom] = useState(true);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const stickToBottom = useRef(true);
+
+  const scrollToBottom = useCallback((behavior: ScrollBehavior = "auto") => {
+    const el = scrollRef.current;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior });
+  }, []);
+
+  // Follow new messages only while the reader is at the bottom, like a messenger.
+  const onScroll = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const near = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    stickToBottom.current = near;
+    setAtBottom(near);
+  };
+
+  // Grow the composer with its content, up to max-h-36.
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [draft]);
 
   // Restore the last conversation from localStorage.
   useEffect(() => {
@@ -53,8 +78,8 @@ export function ChatView() {
   }, []);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [messages, sending]);
+    if (stickToBottom.current) scrollToBottom(loadingHistory ? "auto" : "smooth");
+  }, [messages, sending, error, loadingHistory, scrollToBottom]);
 
   const createConversation = useCallback(async (): Promise<string> => {
     const { id } = await api.createConversation();
@@ -84,6 +109,7 @@ export function ChatView() {
         content,
         createdAt: new Date().toISOString(),
       };
+      stickToBottom.current = true;
       setMessages((current) => [...current, userMessage]);
       setDraft("");
       try {
@@ -94,6 +120,7 @@ export function ChatView() {
         setError(errorMessage(err));
       } finally {
         setSending(false);
+        inputRef.current?.focus();
       }
     },
     [conversationId, createConversation, sending],
@@ -115,66 +142,92 @@ export function ChatView() {
   const suggestions = connection?.status === "connected" ? (connection.suggestions ?? []) : [];
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between gap-4 border-b border-zinc-200 px-8 py-4">
-        <div>
-          <h1 className="text-lg font-semibold tracking-tight">Chat</h1>
-          <p className="text-xs text-zinc-500">
-            Ask the agent to run actions from your catalog.
-            {conversationId && <span className="ml-2 font-mono text-zinc-400">{conversationId}</span>}
+    <div className="flex h-full min-h-0 flex-col bg-[#f4f3f8]">
+      <header className="flex shrink-0 items-center gap-3 border-b border-zinc-200 bg-white px-4 py-2.5 sm:px-6">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-fuchsia-500 text-sm font-semibold text-white">
+          D
+        </div>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-[15px] font-semibold leading-tight text-zinc-900">Dictate agent</h1>
+          <p className={`truncate text-xs leading-tight ${sending ? "text-violet-600" : "text-zinc-500"}`}>
+            {sending ? "working on it…" : "runs actions from your catalog"}
           </p>
         </div>
-        <button type="button" className={buttonSecondary} onClick={() => void startNewChat()} disabled={sending}>
-          New chat
+        <button
+          type="button"
+          onClick={() => void startNewChat()}
+          disabled={sending}
+          title="New chat"
+          aria-label="New chat"
+          className="flex h-9 items-center gap-1.5 rounded-full px-3 text-sm text-zinc-600 transition-colors hover:bg-zinc-100 disabled:opacity-50"
+        >
+          <PencilIcon />
+          <span className="hidden sm:inline">New chat</span>
         </button>
-      </div>
+      </header>
 
-      <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto flex max-w-3xl flex-col gap-6 px-8 py-6">
-          {notConnected && (
-            <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-              No product is connected yet.{" "}
-              <Link href="/connect" className="font-medium underline">
-                Connect a product
-              </Link>{" "}
-              to let the agent run actions.
-            </div>
-          )}
-          {connectionError && !connection && !connectionLoading && (
-            <ErrorNotice>{connectionError}</ErrorNotice>
-          )}
+      <div className="relative min-h-0 flex-1">
+        <div ref={scrollRef} onScroll={onScroll} className="chat-wallpaper h-full overflow-y-auto overscroll-contain">
+          <div className="mx-auto flex max-w-3xl flex-col gap-1.5 px-3 py-4 sm:px-6">
+            {notConnected && (
+              <SystemNotice>
+                No product is connected yet.{" "}
+                <Link href="/connect" className="font-medium underline">
+                  Connect a product
+                </Link>{" "}
+                to let the agent run actions.
+              </SystemNotice>
+            )}
+            {connectionError && !connection && !connectionLoading && <ErrorNotice>{connectionError}</ErrorNotice>}
 
-          {loadingHistory ? (
-            <div className="flex items-center gap-2 text-sm text-zinc-500">
-              <Spinner /> Loading conversation…
-            </div>
-          ) : messages.length === 0 ? (
-            <EmptyState />
-          ) : (
-            messages.map((message, index) => <MessageBubble key={`${message.createdAt}-${index}`} message={message} />)
-          )}
+            {loadingHistory ? (
+              <SystemNotice>
+                <span className="inline-flex items-center gap-2">
+                  <Spinner className="h-3 w-3" /> Loading conversation…
+                </span>
+              </SystemNotice>
+            ) : messages.length === 0 ? (
+              <EmptyState />
+            ) : (
+              messages.map((message, index) => (
+                <MessageBubble
+                  key={`${message.createdAt}-${index}`}
+                  message={message}
+                  first={index === 0 || messages[index - 1].role !== message.role}
+                />
+              ))
+            )}
 
-          {sending && (
-            <div className="flex items-center gap-2 text-sm text-zinc-500">
-              <Spinner /> Working… this can take up to a minute.
-            </div>
-          )}
-          {error && <ErrorNotice>{error}</ErrorNotice>}
-          <div ref={bottomRef} />
+            {sending && <TypingBubble />}
+            {error && (
+              <div className="my-1 self-center rounded-lg bg-red-50 px-3 py-1.5 text-xs text-red-700 shadow-sm">{error}</div>
+            )}
+          </div>
         </div>
+
+        {!atBottom && (
+          <button
+            type="button"
+            onClick={() => scrollToBottom("smooth")}
+            aria-label="Scroll to the latest message"
+            className="absolute bottom-3 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-white text-zinc-600 shadow-md transition hover:text-zinc-900"
+          >
+            <ChevronDownIcon />
+          </button>
+        )}
       </div>
 
-      <div className="border-t border-zinc-200 bg-white">
-        <div className="mx-auto max-w-3xl px-8 py-4">
-          {suggestions.length > 0 && (
-            <div className="mb-3 flex flex-wrap gap-2">
+      <div className="shrink-0 bg-[#f0f2f5] px-3 pb-3 pt-2 sm:px-6">
+        <div className="mx-auto max-w-3xl">
+          {suggestions.length > 0 && messages.length === 0 && (
+            <div className="-mx-1 mb-2 flex gap-2 overflow-x-auto px-1 pb-1">
               {suggestions.map((suggestion) => (
                 <button
                   key={suggestion}
                   type="button"
                   onClick={() => void send(suggestion)}
                   disabled={sending}
-                  className="rounded-full border border-zinc-300 bg-white px-3 py-1 text-xs text-zinc-700 transition-colors hover:bg-zinc-50 disabled:opacity-50"
+                  className="shrink-0 rounded-full bg-white px-3.5 py-1.5 text-xs text-zinc-700 shadow-sm transition-colors hover:bg-violet-50 hover:text-violet-800 disabled:opacity-50"
                 >
                   {suggestion}
                 </button>
@@ -182,19 +235,30 @@ export function ChatView() {
             </div>
           )}
           <form onSubmit={onSubmit} className="flex items-end gap-2">
-            <textarea
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={onKeyDown}
-              rows={2}
-              placeholder="Create a contact for Eduardo (eduardo@example.com) and add him to the Newsletter list."
-              className="min-h-[44px] flex-1 resize-none rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-500 focus:outline-none focus:ring-2 focus:ring-zinc-200"
-              disabled={sending}
-            />
-            <button type="submit" className={buttonPrimary} disabled={sending || !draft.trim()}>
-              Send
+            <div className="flex min-h-[44px] flex-1 items-center rounded-3xl bg-white px-4 shadow-sm">
+              <textarea
+                ref={inputRef}
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                onKeyDown={onKeyDown}
+                rows={1}
+                placeholder="Message"
+                aria-label="Message"
+                className="max-h-36 w-full resize-none bg-transparent py-2.5 text-[15px] leading-6 text-zinc-900 placeholder:text-zinc-400 focus:outline-none"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={sending || !draft.trim()}
+              aria-label="Send"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-fuchsia-500 text-white shadow-sm transition hover:opacity-90 disabled:from-zinc-300 disabled:to-zinc-300"
+            >
+              <SendIcon />
             </button>
           </form>
+          <p className="mt-1.5 hidden text-center text-[11px] text-zinc-400 sm:block">
+            Enter to send · Shift+Enter for a new line
+          </p>
         </div>
       </div>
     </div>
@@ -203,38 +267,79 @@ export function ChatView() {
 
 function EmptyState() {
   return (
-    <div className="rounded-lg border border-dashed border-zinc-300 px-6 py-10 text-center">
-      <p className="text-sm font-medium text-zinc-700">Start a conversation</p>
-      <p className="mt-1 text-sm text-zinc-500">
+    <div className="my-6 self-center rounded-xl bg-white/90 px-5 py-4 text-center shadow-sm">
+      <p className="text-sm font-medium text-zinc-800">Start a conversation</p>
+      <p className="mt-1 max-w-sm text-xs text-zinc-500">
         Describe what you want done in plain language. The agent picks actions from the catalog and reports each step.
       </p>
     </div>
   );
 }
 
-function MessageBubble({ message }: { message: Message }) {
+function SystemNotice({ children }: { children: ReactNode }) {
+  return (
+    <div className="my-1 self-center rounded-lg bg-amber-50 px-3 py-1.5 text-center text-xs text-amber-800 shadow-sm">
+      {children}
+    </div>
+  );
+}
+
+function TypingBubble() {
+  return (
+    <div className="mt-2 flex justify-start" aria-label="The agent is working">
+      <div className="flex items-center gap-1 rounded-2xl rounded-tl-sm bg-white px-4 py-3 shadow-sm">
+        <span className="typing-dot" />
+        <span className="typing-dot [animation-delay:150ms]" />
+        <span className="typing-dot [animation-delay:300ms]" />
+      </div>
+    </div>
+  );
+}
+
+function formatTime(iso: string): string {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+function MessageBubble({ message, first }: { message: Message; first: boolean }) {
+  const time = formatTime(message.createdAt);
+
   if (message.role === "user") {
     return (
-      <div className="flex justify-end">
-        <div className="max-w-[80%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-zinc-900 px-4 py-2.5 text-sm text-white">
-          {message.content}
+      <div className={`flex justify-end ${first ? "mt-2" : ""}`}>
+        <div
+          className={`max-w-[85%] rounded-2xl bg-[#ece8ff] px-3 pb-1.5 pt-2 text-[15px] leading-snug text-zinc-900 shadow-sm sm:max-w-[75%] ${
+            first ? "rounded-tr-sm" : ""
+          }`}
+        >
+          <span className="whitespace-pre-wrap break-words">{message.content}</span>
+          <span className="float-right ml-3 mt-2 translate-y-0.5 text-[11px] leading-none text-zinc-500">
+            {time} <span className="text-violet-500">✓✓</span>
+          </span>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="markdown text-sm leading-relaxed text-zinc-800">
-        <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
-      </div>
-      {message.toolCalls && message.toolCalls.length > 0 && (
-        <div className="flex flex-col divide-y divide-zinc-100 rounded-md border border-zinc-200">
-          {message.toolCalls.map((call, index) => (
-            <ToolCallRow key={`${call.actionId}-${index}`} call={call} />
-          ))}
+    <div className={`flex justify-start ${first ? "mt-2" : ""}`}>
+      <div
+        className={`max-w-[85%] rounded-2xl bg-white px-3 pb-1.5 pt-2 text-zinc-900 shadow-sm sm:max-w-[75%] ${
+          first ? "rounded-tl-sm" : ""
+        }`}
+      >
+        <div className="markdown text-[15px] leading-snug">
+          <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
         </div>
-      )}
+        {message.toolCalls && message.toolCalls.length > 0 && (
+          <div className="mt-2 flex flex-col gap-1">
+            {message.toolCalls.map((call, index) => (
+              <ToolCallRow key={`${call.actionId}-${index}`} call={call} />
+            ))}
+          </div>
+        )}
+        <div className="mt-1 text-right text-[11px] leading-none text-zinc-400">{time}</div>
+      </div>
     </div>
   );
 }
@@ -244,7 +349,7 @@ function ToolCallRow({ call }: { call: ToolCall }) {
   const ok = call.status === "success";
 
   return (
-    <div className="px-3 py-2 text-xs">
+    <div className={`rounded-lg px-2.5 py-1.5 text-xs ${ok ? "bg-emerald-50" : "bg-red-50"}`}>
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
@@ -267,10 +372,34 @@ function ToolCallRow({ call }: { call: ToolCall }) {
         <span className="shrink-0 text-zinc-400">{open ? "Hide input" : "Show input"}</span>
       </button>
       {open && (
-        <pre className="mt-2 overflow-x-auto rounded bg-zinc-50 p-2 font-mono text-[11px] text-zinc-700">
+        <pre className="mt-2 overflow-x-auto rounded bg-white/80 p-2 font-mono text-[11px] text-zinc-700">
           {JSON.stringify(call.input ?? {}, null, 2)}
         </pre>
       )}
     </div>
+  );
+}
+
+function SendIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5 translate-x-px" fill="currentColor" aria-hidden="true">
+      <path d="M3.4 20.4 21 12 3.4 3.6 3.4 10.2 15 12 3.4 13.8z" />
+    </svg>
+  );
+}
+
+function PencilIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function ChevronDownIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
