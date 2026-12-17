@@ -1,25 +1,23 @@
-import { Table, type MigrationInterface, type QueryRunner } from 'typeorm';
+import type { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class CreateUsers1797523200000 implements MigrationInterface {
   name = 'CreateUsers1797523200000';
 
   async up(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.createTable(
-      new Table({
-        name: 'users',
-        columns: [
-          { name: 'id', type: 'varchar', length: '36', isPrimary: true },
-          { name: 'email', type: 'varchar', length: '255', isUnique: true },
-          { name: 'name', type: 'varchar', length: '120' },
-          { name: 'password_hash', type: 'varchar', length: '255' },
-          { name: 'created_at', type: 'datetime', default: "(datetime('now'))" },
-          { name: 'updated_at', type: 'datetime', default: "(datetime('now'))" },
-        ],
-      }),
-    );
+    await queryRunner.query(`
+      CREATE TABLE "users" (
+        "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        "email" varchar(255) NOT NULL,
+        "name" varchar(120) NOT NULL,
+        "password_hash" varchar(255) NOT NULL,
+        "created_at" timestamptz NOT NULL DEFAULT now(),
+        "updated_at" timestamptz NOT NULL DEFAULT now(),
+        CONSTRAINT "users_email_unique" UNIQUE ("email")
+      )
+    `);
   }
 
   async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.dropTable('users');
+    await queryRunner.query(`DROP TABLE "users"`);
   }
 }

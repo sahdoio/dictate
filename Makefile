@@ -1,0 +1,125 @@
+# Dictate — development commands.
+#
+# Hybrid setup: PostgreSQL runs in Docker (docker-compose.yml); the NestJS API (back-end/) and the
+# Next.js app (front-end/) run on the host with hot reload. Every target loads the root .env, so the
+# API, the db scripts, the tests and docker compose all see the same configuration.
+#
+#   make            list the targets
+#   make go         first run / daily start: infra up, deps, migrations, seed, then dev
+
+-include .env
+export
+
+DC  := docker compose --file docker-compose.yml
+API := pnpm --filter back-end
+WEB := pnpm --filter front-end
+
+# Positional arguments: `make db-migration create_campaigns`
+ARGS := $(filter-out $(firstword $(MAKECMDGOALS)),$(MAKECMDGOALS))
+
+.DEFAULT_GOAL := help
+.PHONY: help go go-hard env up down restart ps logs setup dev api web \
+	db-migrate db-revert db-status db-seed db-reset db-migration db-shell \
+	test test-unit test-e2e lint typecheck build clean
+
+help: ## Show this help
+	@printf "\nUsage: make <target> [args]\n\n"
+	@grep -hE '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
+	@printf "\n"
+
+# ---------------------------------------------------------------------------- lifecycle
+
+go: env up setup db-migrate db-seed dev ## Start everything: infra, deps, migrations, seed, API + web
+
+go-hard: env ## Full reset: wipe the database volume and local data, then `make go`
+	$(DC) down --volumes
+	rm -rf back-end/data
+	@$(MAKE) go
+
+env: ## Create .env from .env.example when missing and generate empty secrets
+	@test -f .env || (cp .env.example .env && echo "Created .env from .env.example")
+	@for key in CREDENTIALS_SECRET JWT_SECRET; do \
+		if grep -qE "^$$key=$$" .env; then \
+			value=$$(openssl rand -hex 24); \
+			sed -i.bak "s/^$$key=$$/$$key=$$value/" .env && rm -f .env.bak; \
+			echo "Generated $$key in .env"; \
+		fi; \
+	done
+	@grep -qE '^OPENAI_API_KEY=.+' .env || echo "\033[33mOPENAI_API_KEY is empty in .env: the chat and the LLM step of discovery need it.\033[0m"
+
+up: env ## Start PostgreSQL (waits until healthy)
+	$(DC) up -d --wait
+
+down: ## Stop the containers (data is kept)
+	$(DC) down
+
+restart: down up ## Restart the containers
+
+ps: ## Show the containers
+	$(DC) ps
+
+logs: ## Follow the container logs
+	$(DC) logs -f --tail=20
+
+setup: ## Install dependencies
+	pnpm install
+
+# ---------------------------------------------------------------------------- run
+
+dev: db-migrate ## Run the API and the web app together (hot reload)
+	pnpm dev
+
+api: ## Run only the API (nest start --watch)
+	$(API) dev
+
+web: ## Run only the web app (next dev)
+	$(WEB) dev
+
+# ---------------------------------------------------------------------------- database
+
+db-migrate: ## Apply pending migrations
+	$(API) db:migrate
+
+db-revert: ## Revert the last migration
+	$(API) db:revert
+
+db-status: ## List migrations and their state
+	$(API) db:status
+
+db-seed: ## Create the default user when missing (docs/authentication.md)
+	$(API) db:seed
+
+db-reset: ## Drop every table, then migrate and seed again
+	$(API) db:reset
+
+db-migration: ## Create an empty migration: make db-migration create_campaigns
+	$(API) db:migration $(ARGS)
+
+db-shell: ## Open psql on the development database
+	$(DC) exec postgres psql -U $(POSTGRES_USER) -d $(POSTGRES_DB)
+
+# ---------------------------------------------------------------------------- quality
+
+test: test-unit test-e2e ## Run every test (the e2e suite uses the real PostgreSQL)
+
+test-unit: ## Run the API unit tests
+	$(API) test
+
+test-e2e: up ## Run the API e2e tests against PostgreSQL (database dictate_test)
+	$(API) test:e2e
+
+lint: ## Lint every workspace
+	pnpm lint
+
+typecheck: ## Type check the API
+	$(API) typecheck
+
+build: ## Production build of both apps
+	pnpm build
+
+clean: ## Remove build output
+	rm -rf back-end/dist front-end/.next
+
+# Swallow positional arguments so `make db-migration create_campaigns` does not look for a target.
+%:
+	@:

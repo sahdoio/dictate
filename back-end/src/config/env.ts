@@ -9,7 +9,7 @@ const EnvSchema = z.object({
   CREDENTIALS_SECRET: z.string().min(16, 'CREDENTIALS_SECRET must have at least 16 characters'),
   JWT_SECRET: z.string().min(16, 'JWT_SECRET must have at least 16 characters'),
   JWT_EXPIRES_IN_SECONDS: z.coerce.number().int().positive().default(12 * 60 * 60),
-  DATABASE_FILE: z.string().default('data/dictate.sqlite'),
+  DATABASE_URL: z.string().url('DATABASE_URL must be a postgresql:// URL'),
   SEED_USER_EMAIL: z.string().email().default('demo@dictate.dev'),
   SEED_USER_PASSWORD: z.string().min(8).default('dictate-demo-2026'),
   SEED_USER_NAME: z.string().default('Demo User'),

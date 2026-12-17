@@ -119,7 +119,7 @@ Initial scope (Brevo): every operation tagged Contacts, Email Campaigns and Auto
   - `iam`: users stored with TypeORM, login with JWT, global auth guard. A seeder creates the default user.
   - `integrations`: product detection by domain, connection validation, discovery runs, catalog store, executor.
   - `ai-platform`: chat endpoint and the LangChain.js agent. Tools are built from the enabled catalog actions.
-- Persistence: TypeORM + SQLite for users (migrations + seeders). Connections, discovery runs, conversations and the catalog use JSON files in `back-end/data/` for now. Credentials are encrypted at rest.
+- Persistence: TypeORM + PostgreSQL (Docker) for users (migrations + seeders). Connections, discovery runs, conversations and the catalog use JSON files in `back-end/data/` for now. Credentials are encrypted at rest.
 - LLM: configurable via env (`LLM_PROVIDER`, `LLM_MODEL`), OpenAI by default, native tool calling.
 
 ## Adding another product

@@ -17,22 +17,28 @@ Dictate identifies a SaaS product from its URL, connects to your account, discov
 ## Stack
 
 - `front-end/`: Next.js
-- `back-end/`: NestJS, TypeORM (SQLite), LangChain.js, Zod
+- `back-end/`: NestJS, TypeORM (PostgreSQL), LangChain.js (OpenAI), Zod, Ajv
+- `docker-compose.yml`: PostgreSQL for local development
 
 ## Quick start
 
-Requires Node.js 22.22+ (or 24.15+) and pnpm.
+Requires Node.js 22.22+ (or 24.15+), pnpm, Docker and `make`. Full guide: [SETUP.md](SETUP.md).
 
 ```bash
-pnpm install
-cp .env.example back-end/.env   # then fill in OPENAI_API_KEY, CREDENTIALS_SECRET and JWT_SECRET
-pnpm db:setup                   # migrations + default user
-pnpm dev                        # front-end on :3000, back-end on :4001
+make go
 ```
 
-Sign in at http://localhost:3000 with the default local user:
+That creates `.env` (with generated secrets), starts PostgreSQL in Docker, installs dependencies, runs the migrations, seeds the default user and starts both apps:
 
-- Email: `demo@dictate.dev`
-- Password: `dictate-demo-2026`
+- Web: http://localhost:3000
+- API: http://localhost:4001/api/health
 
-Details and how to change them: [docs/authentication.md](docs/authentication.md).
+Then:
+
+1. Put your OpenAI key in `.env` (`OPENAI_API_KEY=sk-...`).
+2. Sign in with the default local user: **`demo@dictate.dev`** / **`dictate-demo-2026`** ([docs/authentication.md](docs/authentication.md)).
+3. Open **Connect**, enter `https://app.brevo.com` and paste a Brevo API key.
+4. Open **Discovery**, run it, then browse the **Catalog**.
+5. In **Chat**, try: *"Create a contact for Eduardo (eduardo@example.com) and add him to the Newsletter list."*
+
+Run `make` to list every command (database, tests, lint, reset).

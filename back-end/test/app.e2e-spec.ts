@@ -4,10 +4,14 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 
-process.env.CREDENTIALS_SECRET ??= 'test-secret-test-secret';
-process.env.JWT_SECRET ??= 'test-jwt-secret-test-jwt-secret';
+await import('../src/config/load-env.js');
+// The e2e suite runs against the real PostgreSQL from docker compose, in its own database.
+process.env.DATABASE_URL = process.env.TEST_DATABASE_URL ?? 'postgresql://dictate:dictate@localhost:5442/dictate_test';
+process.env.CREDENTIALS_SECRET ||= 'test-secret-test-secret';
+process.env.JWT_SECRET ||= 'test-jwt-secret-test-jwt-secret';
+process.env.SEED_USER_EMAIL = 'demo@dictate.dev';
+process.env.SEED_USER_PASSWORD = 'dictate-demo-2026';
 process.env.DATA_DIR = 'data-test';
-process.env.DATABASE_FILE = 'data-test/dictate.sqlite';
 rmSync('data-test', { recursive: true, force: true });
 
 const { AppModule } = await import('./../src/app.module.js');
@@ -19,6 +23,10 @@ describe('Dictate API (e2e)', () => {
   let token: string;
 
   beforeAll(async () => {
+    const reset = createDataSource();
+    await reset.initialize();
+    await reset.dropDatabase();
+    await reset.destroy();
     const moduleFixture: TestingModule = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');

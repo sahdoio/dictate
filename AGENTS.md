@@ -41,12 +41,13 @@ evidence/             Sanitized evidence for private actions (no secrets)
 ## Commands
 
 ```bash
-pnpm install          # from the repo root
-pnpm db:setup         # migrations + default user (docs/authentication.md)
-pnpm dev              # runs front-end and back-end together
-pnpm --filter back-end test
-pnpm --filter front-end lint
+make go               # .env, PostgreSQL (Docker), deps, migrations, seed, API + web
+make test             # unit + e2e (e2e uses the real PostgreSQL)
+make lint
+make db-migration create_x   # then register the class in back-end/src/database/data-source.ts
 ```
+
+See SETUP.md for every target. Configuration lives in the root `.env` only.
 
 ## Definition of done for any change
 
