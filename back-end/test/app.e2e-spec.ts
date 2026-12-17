@@ -15,8 +15,8 @@ process.env.DATA_DIR = 'data-test';
 rmSync('data-test', { recursive: true, force: true });
 
 const { AppModule } = await import('./../src/app.module.js');
-const { createDataSource } = await import('./../src/database/data-source.js');
-const { seedDefaultUser } = await import('./../src/database/seeds/default-user.seed.js');
+const { createDataSource } = await import('./../src/shared/infra/database/data-source.js');
+const { seedDefaultUser } = await import('./../src/shared/infra/database/seeds/default-user.seed.js');
 
 describe('Dictate API (e2e)', () => {
   let app: INestApplication<App>;

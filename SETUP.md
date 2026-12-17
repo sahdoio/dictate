@@ -55,7 +55,7 @@ Then sign in with the default local user (see [docs/authentication.md](docs/auth
 | `make db-status` | List migrations and whether they ran |
 | `make db-seed` | Create the default user when missing (idempotent) |
 | `make db-reset` | Drop every table, migrate and seed again |
-| `make db-migration create_campaigns` | Create an empty migration file (register it in `back-end/src/database/data-source.ts`) |
+| `make db-migration create_campaigns` | Create an empty migration file (register it in `back-end/src/shared/infra/database/data-source.ts`) |
 | `make db-shell` | Open `psql` on the development database |
 | `make test` | Unit tests + e2e tests (the e2e suite uses the real PostgreSQL, database `dictate_test`) |
 | `make lint` / `make typecheck` / `make build` | Quality checks and production builds |

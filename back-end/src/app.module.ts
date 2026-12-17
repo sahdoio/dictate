@@ -1,9 +1,9 @@
 import { Controller, Get, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { dataSourceOptions } from './database/data-source.js';
+import { dataSourceOptions } from './shared/infra/database/data-source.js';
 import { AiPlatformModule } from './modules/ai-platform/ai-platform.module.js';
-import { Public } from './modules/iam/auth.decorators.js';
+import { Public } from './modules/iam/infra/http/auth.decorators.js';
 import { IamModule } from './modules/iam/iam.module.js';
 import { IntegrationsModule } from './modules/integrations/integrations.module.js';
 
