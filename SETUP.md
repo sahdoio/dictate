@@ -58,6 +58,8 @@ Then sign in with the default local user (see [docs/authentication.md](docs/auth
 | `make db-migration create_campaigns` | Create an empty migration file (register it in `back-end/src/shared/infra/database/data-source.ts`) |
 | `make db-shell` | Open `psql` on the development database |
 | `make test` | Unit tests + e2e tests (the e2e suite uses the real PostgreSQL, database `dictate_test`) |
+| `make logs-api` | Follow the API logs, pretty printed (see [Logs](#logs)) |
+| `make logs-api-errors` | Last warnings and errors from the API log |
 | `make lint` / `make typecheck` / `make build` | Quality checks and production builds |
 
 Equivalents with pnpm: `pnpm dev`, `pnpm --filter back-end <script>`, `pnpm --filter front-end <script>`.
@@ -75,6 +77,22 @@ All of them live in the root `.env` ([`.env.example`](.env.example) documents ea
 | `PORT` | `4001` | API port. Change `NEXT_PUBLIC_API_URL` and `FRONTEND_ORIGIN` with it |
 | `SEED_USER_*` | demo user | Default user created by `make db-seed` |
 | `CREDENTIALS_SECRET`, `JWT_SECRET` | generated | Created by `make env`. Changing `CREDENTIALS_SECRET` invalidates saved product connections |
+
+## Logs
+
+The API logs with [pino](https://getpino.io) through `nestjs-pino`:
+
+- **Terminal** (`make go`, `make dev`, `make api`): colored, human-readable lines.
+- **Files**: one JSON object per line in `back-end/logs/` (git-ignored), rotated daily, 7 days kept. `back-end/logs/current.log` always points at today's file.
+- **Follow them** from another terminal with `make logs-api`, or list recent problems with `make logs-api-errors`.
+
+Every HTTP request gets a request id (`x-request-id`, accepted from the caller or generated). It is returned in the response header and attached to the request's log line and to every domain event logged while handling it (`chat.turn_started`, `action.executed`, ...). To trace one chat turn:
+
+```bash
+grep '<request-id>' back-end/logs/current.log | pnpm --filter back-end exec pino-pretty
+```
+
+Credentials, cookies, emails and message contents are redacted before they are written. Settings (`.env`): `LOG_LEVEL`, `LOG_FORMAT` (`pretty` or `json`), `LOG_DIR`. Telemetry plans (traces, metrics, LLM tracing): [docs/observability.md](docs/observability.md).
 
 ## Where data lives
 

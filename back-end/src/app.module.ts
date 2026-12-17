@@ -2,6 +2,7 @@ import { Controller, Get, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { dataSourceOptions } from './shared/infra/database/data-source.js';
+import { LoggingModule } from './shared/infra/logging/logging.module.js';
 import { AiPlatformModule } from './modules/ai-platform/ai-platform.module.js';
 import { Public } from './modules/iam/infra/http/auth.decorators.js';
 import { IamModule } from './modules/iam/iam.module.js';
@@ -19,7 +20,8 @@ class HealthController {
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    // Pending migrations run on startup so a fresh clone works; `pnpm db:setup` also seeds the default user.
+    LoggingModule,
+    // Pending migrations run on startup so a fresh clone works; `make db-seed` creates the default user.
     TypeOrmModule.forRootAsync({ useFactory: () => ({ ...dataSourceOptions(), migrationsRun: true }) }),
     IamModule,
     IntegrationsModule,
