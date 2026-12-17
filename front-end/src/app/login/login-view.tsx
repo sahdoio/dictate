@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/auth-context";
+import { GitHubIcon, REPOSITORY_URL } from "@/components/github";
 import { LogoMark } from "@/components/logo";
 import { Spinner } from "@/components/ui";
 import { ApiError, errorMessage } from "@/lib/api";
@@ -140,7 +141,17 @@ export function LoginView() {
           )}
         </div>
 
-        <p className="mt-6 text-center text-xs text-zinc-400">
+        <a
+          href={REPOSITORY_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-6 flex items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white/70 px-4 py-2.5 text-sm font-medium text-zinc-700 shadow-sm backdrop-blur transition hover:border-violet-300 hover:text-violet-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-violet-500/20"
+        >
+          <GitHubIcon className="h-4 w-4" />
+          View the source on GitHub
+        </a>
+
+        <p className="mt-4 text-center text-xs text-zinc-400">
           Local demo account: see <code className="font-mono text-zinc-500">docs/authentication.md</code>
         </p>
       </div>
