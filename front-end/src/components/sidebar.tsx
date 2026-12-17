@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "./auth-context";
 import { useConnection } from "./connection-context";
+import { GitHubIcon, REPOSITORY_URL } from "./github";
 import { Logo } from "./logo";
 
 const NAV = [
@@ -41,6 +42,15 @@ export function Sidebar() {
             </Link>
           );
         })}
+        <a
+          href={REPOSITORY_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-auto mb-3 flex items-center gap-2 rounded-md px-3 py-2 text-sm text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+        >
+          <GitHubIcon className="h-4 w-4" />
+          GitHub repository
+        </a>
       </nav>
       <div className="border-t border-zinc-200 px-5 py-4">
         <ConnectionBadge />
