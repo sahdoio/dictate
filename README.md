@@ -20,7 +20,7 @@ Dictate identifies a SaaS product from its URL, connects to your account, discov
 
 - `front-end/`: Next.js
 - `back-end/`: NestJS, TypeORM (PostgreSQL), LangChain.js (OpenAI), Zod, Ajv
-- `docker-compose.yml`: PostgreSQL for local development
+- `docker-compose.yml`: PostgreSQL, OpenTelemetry Collector and Jaeger for local development
 
 ## Quick start
 
@@ -34,6 +34,7 @@ That creates `.env` (with generated secrets), starts PostgreSQL in Docker, insta
 
 - Web: http://localhost:3000
 - API: http://localhost:4001/api/health
+- Traces (Jaeger): http://localhost:16687 (`make traces`), logs: `make log`
 
 Then:
 

@@ -19,7 +19,7 @@ ARGS := $(filter-out $(firstword $(MAKECMDGOALS)),$(MAKECMDGOALS))
 
 .DEFAULT_GOAL := help
 
-.PHONY: logs-api logs-api-errors
+.PHONY: log logs-api logs-api-errors traces
 .PHONY: help go go-hard env up down restart ps logs setup dev api web \
 	db-migrate db-revert db-status db-seed db-reset db-migration db-shell \
 	test test-unit test-e2e lint typecheck build clean
@@ -49,7 +49,7 @@ env: ## Create .env from .env.example when missing and generate empty secrets
 	done
 	@grep -qE '^OPENAI_API_KEY=.+' .env || echo "\033[33mOPENAI_API_KEY is empty in .env: the chat and the LLM step of discovery need it.\033[0m"
 
-up: env ## Start PostgreSQL (waits until healthy)
+up: env ## Start PostgreSQL, the OpenTelemetry Collector and Jaeger (waits until healthy)
 	$(DC) up -d --wait
 
 down: ## Stop the containers (data is kept)
@@ -63,9 +63,14 @@ ps: ## Show the containers
 logs: ## Follow the container logs (PostgreSQL)
 	$(DC) logs -f --tail=20
 
-logs-api: ## Follow the API logs, pretty printed (from back-end/logs/current.log)
+log: ## Follow the API log file live, pretty printed (back-end/logs/current.log)
 	@test -e back-end/logs/current.log || (echo "No API log yet: start the API with make go or make api." && exit 1)
 	tail -n 50 -F back-end/logs/current.log | $(API) exec pino-pretty --translateTime SYS:HH:MM:ss.l --ignore pid,hostname
+
+logs-api: log ## Same as make log
+
+traces: ## Open the Jaeger UI (traces of every request, chat turn and action)
+	@url=http://localhost:$${JAEGER_UI_PORT:-16687}; echo "Jaeger: $$url"; (command -v open >/dev/null && open $$url) || (command -v xdg-open >/dev/null && xdg-open $$url) || true
 
 logs-api-errors: ## Show the last warnings and errors from the API log as JSON
 	@grep -hE '"level":(40|50|60)' back-end/logs/api*.log 2>/dev/null | tail -n 50 || echo "No warnings or errors."

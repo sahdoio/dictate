@@ -1,5 +1,6 @@
 # Local infrastructure only. The API (NestJS) and the web app (Next.js) run on the host with hot
-# reload; this container holds what is painful to install: PostgreSQL.
+# reload; these containers hold what is painful to install: PostgreSQL and the telemetry stack
+# (OpenTelemetry Collector -> Jaeger, see docs/observability.md).
 # Values come from .env (copied from .env.example by `make env`).
 name: dictate
 
@@ -21,6 +22,25 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+
+  # Receives the API's traces (OTLP) and forwards them to the configured backends.
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.142.0
+    container_name: dictate-otel-collector
+    command: ['--config=/etc/otelcol/config.yaml']
+    volumes:
+      - ./docker/otel-collector/config.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - '127.0.0.1:${OTEL_COLLECTOR_PORT:-4319}:4318'
+    depends_on:
+      - jaeger
+
+  # Trace UI: each request and chat turn as a timeline. In-memory storage: traces reset on restart.
+  jaeger:
+    image: jaegertracing/jaeger:2.13.0
+    container_name: dictate-jaeger
+    ports:
+      - '127.0.0.1:${JAEGER_UI_PORT:-16687}:16686'
 
 volumes:
   postgres-data:
