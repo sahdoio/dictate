@@ -20,17 +20,17 @@ Dictate identifies a SaaS product from its URL, connects to your account, discov
 
 - `front-end/`: Next.js
 - `back-end/`: NestJS, TypeORM (PostgreSQL), LangChain.js (OpenAI), Zod, Ajv
-- `docker-compose.yml`: PostgreSQL, OpenTelemetry Collector and Jaeger for local development
+- `docker-compose.yml`: the whole local stack: PostgreSQL, OpenTelemetry Collector, Jaeger, the API and the web app
 
 ## Quick start
 
-Requires Node.js 22.22+ (or 24.15+), pnpm, Docker and `make`. Full guide: [SETUP.md](SETUP.md).
+Requires only Docker and `make`: the API and the web app run in containers. Full guide: [SETUP.md](SETUP.md).
 
 ```bash
 make go
 ```
 
-That creates `.env` (with generated secrets), starts PostgreSQL in Docker, installs dependencies, runs the migrations, seeds the default user and starts both apps:
+That creates `.env` (with generated secrets) and starts everything in Docker: PostgreSQL, the telemetry stack, the dependency install, the migrations, the default user seed and both apps with hot reload. Then it follows their logs (Ctrl+C stops following; `make down` stops the stack):
 
 - Web: http://localhost:3000
 - API: http://localhost:4001/api/health
@@ -38,7 +38,7 @@ That creates `.env` (with generated secrets), starts PostgreSQL in Docker, insta
 
 Then:
 
-1. Put your OpenAI key in `.env` (`OPENAI_API_KEY=sk-...`).
+1. Put your OpenAI key in `.env` (`OPENAI_API_KEY=sk-...`) and run `make go` again so the API container picks it up.
 2. Sign in with the default local user: **`demo@dictate.dev`** / **`dictate-demo-2026`** ([docs/authentication.md](docs/authentication.md)).
 3. Open **Connect**, enter `https://app.brevo.com` and paste a Brevo API key. How to create the key and which permissions it needs: [docs/connect-brevo.md](docs/connect-brevo.md).
 4. Open **Discovery**, run it, then browse the **Catalog**.

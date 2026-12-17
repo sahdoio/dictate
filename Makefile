@@ -1,16 +1,18 @@
 # Dictate — development commands.
 #
-# Hybrid setup: PostgreSQL runs in Docker (docker-compose.yml); the NestJS API (back-end/) and the
-# Next.js app (front-end/) run on the host with hot reload. Every target loads the root .env, so the
-# API, the db scripts, the tests and docker compose all see the same configuration.
+# `make go` runs the whole stack in Docker (docker-compose.yml): PostgreSQL, the telemetry stack, the
+# NestJS API (back-end/) and the Next.js app (front-end/), with hot reload. Only Docker and make are
+# needed on the host. `make go-local` keeps the hybrid setup: infrastructure in Docker, the two apps
+# on the host (needs Node.js and pnpm). Every target loads the root .env.
 #
 #   make            list the targets
-#   make go         first run / daily start: infra up, deps, migrations, seed, then dev
+#   make go         first run / daily start, everything in Docker
 
 -include .env
 export
 
 DC  := docker compose --file docker-compose.yml
+APP := $(DC) --profile app
 API := pnpm --filter back-end
 WEB := pnpm --filter front-end
 
@@ -20,7 +22,7 @@ ARGS := $(filter-out $(firstword $(MAKECMDGOALS)),$(MAKECMDGOALS))
 .DEFAULT_GOAL := help
 
 .PHONY: log logs-api logs-api-errors traces
-.PHONY: help go go-hard env up down restart ps logs setup dev api web \
+.PHONY: help go go-local go-hard env app-logs up down restart ps logs setup dev api web \
 	db-migrate db-revert db-status db-seed db-reset db-migration db-shell \
 	test test-unit test-e2e lint typecheck build clean
 
@@ -31,10 +33,19 @@ help: ## Show this help
 
 # ---------------------------------------------------------------------------- lifecycle
 
-go: env up setup db-migrate db-seed dev ## Start everything: infra, deps, migrations, seed, API + web
+go: env ## Start everything in Docker: infra, deps, migrations, seed, API + web (then follow logs)
+	$(APP) up -d --build
+	@printf "\nWeb: http://localhost:3000   API: http://localhost:$${PORT:-4001}/api   Jaeger: http://localhost:$${JAEGER_UI_PORT:-16687}\n"
+	@printf "Following the logs. Ctrl+C stops following; the stack keeps running (make down stops it).\n\n"
+	$(APP) logs -f --tail=20 deps api web
 
-go-hard: env ## Full reset: wipe the database volume and local data, then `make go`
-	$(DC) down --volumes
+go-local: env up setup db-migrate db-seed dev ## Hybrid: infra in Docker, API + web on the host (needs Node.js + pnpm)
+
+app-logs: ## Follow the API and web container logs
+	$(APP) logs -f --tail=50 api web
+
+go-hard: env ## Full reset: wipe the database and dependency volumes and local data, then `make go`
+	$(APP) down --volumes
 	rm -rf back-end/data
 	@$(MAKE) go
 
@@ -52,13 +63,13 @@ env: ## Create .env from .env.example when missing and generate empty secrets
 up: env ## Start PostgreSQL, the OpenTelemetry Collector and Jaeger (waits until healthy)
 	$(DC) up -d --wait
 
-down: ## Stop the containers (data is kept)
-	$(DC) down
+down: ## Stop every container, the apps included (data is kept)
+	$(APP) down
 
 restart: down up ## Restart the containers
 
 ps: ## Show the containers
-	$(DC) ps
+	$(APP) ps
 
 logs: ## Follow the container logs (PostgreSQL)
 	$(DC) logs -f --tail=20

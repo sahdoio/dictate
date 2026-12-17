@@ -1,10 +1,60 @@
-# Local infrastructure only. The API (NestJS) and the web app (Next.js) run on the host with hot
-# reload; these containers hold what is painful to install: PostgreSQL and the telemetry stack
-# (OpenTelemetry Collector -> Jaeger, see docs/observability.md).
+# The whole stack: PostgreSQL, the telemetry stack (OpenTelemetry Collector -> Jaeger, see
+# docs/observability.md) and, under the `app` profile, the API (NestJS) and the web app (Next.js).
+# `make go` starts everything in Docker; `make go-local` runs the two apps on the host instead.
 # Values come from .env (copied from .env.example by `make env`).
 name: dictate
 
+x-node-app: &node-app
+  build:
+    context: ./docker/node
+  image: dictate-node-dev
+  env_file: .env
+  working_dir: /app
+  volumes:
+    - .:/app
+    - node-modules-root:/app/node_modules
+    - node-modules-api:/app/back-end/node_modules
+    - node-modules-web:/app/front-end/node_modules
+  profiles: ['app']
+
 services:
+  # One-shot: installs the workspace dependencies into the shared volumes, then exits.
+  deps:
+    <<: *node-app
+    container_name: dictate-deps
+    command: ['pnpm', 'install', '--frozen-lockfile']
+
+  api:
+    <<: *node-app
+    container_name: dictate-api
+    environment:
+      # Inside the network the API reaches the other containers by service name.
+      DATABASE_URL: postgresql://${POSTGRES_USER:-dictate}:${POSTGRES_PASSWORD:-dictate}@postgres:5432/${POSTGRES_DB:-dictate}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+    command:
+      - sh
+      - -c
+      - pnpm --filter back-end db:migrate && pnpm --filter back-end db:seed && pnpm --filter back-end dev
+    ports:
+      - '${PORT:-4001}:${PORT:-4001}'
+    depends_on:
+      deps:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      otel-collector:
+        condition: service_started
+
+  web:
+    <<: *node-app
+    container_name: dictate-web
+    command: ['pnpm', '--filter', 'front-end', 'exec', 'next', 'dev', '--port', '3000', '--hostname', '0.0.0.0']
+    ports:
+      - '3000:3000'
+    depends_on:
+      deps:
+        condition: service_completed_successfully
+
   postgres:
     image: postgres:18-alpine
     container_name: dictate-postgres
@@ -45,3 +95,9 @@ services:
 volumes:
   postgres-data:
     name: dictate-postgres-data
+  node-modules-root:
+    name: dictate-node-modules-root
+  node-modules-api:
+    name: dictate-node-modules-api
+  node-modules-web:
+    name: dictate-node-modules-web
