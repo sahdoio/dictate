@@ -6,7 +6,7 @@ import { env } from '../../config/env.js';
 import { LoginUseCase } from './application/login.use-case.js';
 import { AccessTokenIssuer } from './application/ports/access-token-issuer.port.js';
 import { PasswordHasher } from './application/ports/password-hasher.port.js';
-import { UserRepository } from './domain/user.js';
+import { UserRepository } from './domain/user.repository.js';
 import { AuthController } from './infra/http/auth.controller.js';
 import { AuthGuard } from './infra/http/auth.guard.js';
 import { TypeOrmUserRepository } from './infra/persistence/typeorm-user.repository.js';

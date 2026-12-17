@@ -7,8 +7,9 @@ import { log } from '../../../shared/infra/logging/logger.js';
 import { withSpan } from '../../../shared/infra/telemetry/spans.js';
 import { ExecuteActionUseCase } from '../../integrations/application/execute-action.use-case.js';
 import { CatalogRepository } from '../../integrations/domain/catalog.repository.js';
-import { ConnectionRepository } from '../../integrations/domain/connection.js';
-import { ConversationRepository, type ChatMessage, type ToolCallRecord } from '../domain/conversation.js';
+import { ConnectionRepository } from '../../integrations/domain/connection.repository.js';
+import { ConversationRepository } from '../domain/conversation.repository.js';
+import { type ChatMessage, type ToolCallRecord } from '../domain/conversation.entity.js';
 import { AgentRunner } from './ports/agent-runner.port.js';
 
 const SYSTEM_PROMPT = `You are Dictate, an assistant that operates the user's connected marketing product ({product}) by calling tools.

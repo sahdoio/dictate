@@ -1,6 +1,6 @@
-import type { CatalogAction } from '../../../integrations/domain/catalog-action.js';
+import type { CatalogAction } from '../../../integrations/domain/catalog-action.entity.js';
 import type { ExecutionResult } from '../../../integrations/application/execute-action.use-case.js';
-import type { ToolCallRecord } from '../../domain/conversation.js';
+import type { ToolCallRecord } from '../../domain/conversation.entity.js';
 
 export type AgentRunInput = {
   systemPrompt: string;

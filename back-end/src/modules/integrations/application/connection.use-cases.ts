@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { log } from '../../../shared/infra/logging/logger.js';
-import { ConnectionRepository } from '../domain/connection.js';
+import { ConnectionRepository } from '../domain/connection.repository.js';
 import { InvalidCredentialError } from '../domain/errors.js';
 import { IntegrationRegistry } from '../domain/integration-registry.js';
 

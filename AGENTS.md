@@ -20,7 +20,7 @@ Dictate discovers the business actions a SaaS product offers, organizes them int
 front-end/            Next.js app (connect, discovery, catalog, chat screens)
 back-end/             NestJS API
   src/modules/<module>/
-    domain/           Entities, value types and repository contracts (no framework, no I/O)
+    domain/           Anemic entities (*.entity.ts), value types and repository contracts (*.repository.ts); no framework, no I/O
     application/      Use cases, plus ports/ for the external services they need
     infra/            Adapters: http controllers, persistence, LLM, product clients
   src/modules/
@@ -37,7 +37,7 @@ evidence/             Sanitized evidence for private actions (no secrets)
 ## Backend architecture
 
 - Each module is split into `domain`, `application` and `infra`. Dependencies point inward: use cases depend on abstract repositories and ports, and each module file binds them to infra adapters (`{ provide: Port, useClass: Adapter }`).
-- The catalog model is a Zod schema (`integrations/domain/catalog-action.ts`); every published catalog is validated against it.
+- The catalog model is a Zod schema (`integrations/domain/catalog-action.entity.ts`); every published catalog is validated against it.
 - Each action carries a JSON Schema for its input, derived from the product's OpenAPI document (or written by hand for private actions). The executor validates arguments against it with Ajv **before** calling the product API.
 - Agent tools are generated from the catalog, never hand-written per action.
 - The LLM provider and model are configured server-side via env vars (`LLM_PROVIDER`, `LLM_MODEL`).

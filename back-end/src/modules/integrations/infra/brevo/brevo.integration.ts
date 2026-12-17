@@ -1,5 +1,6 @@
 import { InvalidCredentialError } from '../../domain/errors.js';
-import type { AccountInfo, IntegrationDefinition } from '../../domain/integration.js';
+import type { AccountInfo } from '../../domain/account-info.js';
+import type { IntegrationDefinition } from '../../domain/integration-definition.js';
 import { brevoPrivateActions } from './brevo.private-actions.js';
 
 const API_BASE_URL = 'https://api.brevo.com/v3';

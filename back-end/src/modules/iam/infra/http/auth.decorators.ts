@@ -5,7 +5,7 @@ export const IS_PUBLIC = 'iam:isPublic';
 /** Marks a route as reachable without a token. */
 export const Public = () => SetMetadata(IS_PUBLIC, true);
 
-import type { AuthUser } from '../../domain/user.js';
+import type { AuthUser } from '../../application/dto/auth-user.dto.js';
 export type { AuthUser };
 
 /** Injects the authenticated user's id (set by AuthGuard). */

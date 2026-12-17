@@ -1,7 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { newId } from '../../../../shared/domain/ids.js';
 import { JsonStore } from '../../../../shared/infra/persistence/json-store.js';
-import { ConversationRepository, type ChatMessage, type Conversation } from '../../domain/conversation.js';
+import { ConversationRepository } from '../../domain/conversation.repository.js';
+import { type ChatMessage, type Conversation } from '../../domain/conversation.entity.js';
 
 @Injectable()
 export class JsonConversationRepository extends ConversationRepository {
