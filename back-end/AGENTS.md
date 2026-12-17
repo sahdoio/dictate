@@ -25,7 +25,7 @@ Validation works with Zod, Valibot, ArkType or any other Standard Schema library
 
 A route handler can return a web `Response`, a `ReadableStream` or an async generator, and Nest streams it as it's produced (https://docs.nestjs.com/http/streaming-responses.md).
 
-Nest's packages are ESM only, but this project compiles to CommonJS (`"module": "commonjs"`, no `"type": "module"`): imports have no file extension and `__dirname` is available. It loads the ESM packages through Node's native `require()` of ES modules (Node 22.12+ and 24, matching `engines`). Avoid top-level `await` in the app code. Tests run on Vitest, so mocks are `vi.fn()`, not `jest.fn()`.
+Nest's packages are ESM only, but this project uses Nest's official CommonJS setup (`nest new --type cjs`: `"module": "nodenext"` with no `"type": "module"`, so TypeScript emits CommonJS): imports have no file extension and `__dirname` is available. It loads the ESM packages through Node's native `require()` of ES modules (Node 22.12+ and 24, matching `engines`). Avoid top-level `await` in the app code. Tests run on Vitest, so mocks are `vi.fn()`, not `jest.fn()`.
 
 In this project, `src/main.ts` creates the app and listens on `PORT` (3000 by default), `src/app.module.ts` is the root module that imports the others, and `AppController` and `AppService` are samples. Unit tests sit beside the code as `*.spec.ts` and the e2e test is in `test/`; Vitest runs them (`npm test`, `npm run test:e2e`).
 

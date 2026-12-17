@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
-    "module": "commonjs",
-    "moduleResolution": "bundler",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
     "esModuleInterop": true,
     "isolatedModules": true,
     "declaration": true,
@@ -18,8 +18,8 @@
     "strict": true,
     "strictPropertyInitialization": false,
     "types": ["vitest/globals", "node"],
-    // Same aliases as "imports" in package.json: TypeScript, tsx and Vitest read these (src/),
-    // Node resolves the package.json ones at runtime (dist/).
+    // Import aliases. TypeScript, tsx and Vitest read them; `nest build` rewrites them to relative
+    // paths in dist/, so Node needs no alias at runtime.
     "paths": {
       "#config/*": ["./src/config/*"],
       "#shared/*": ["./src/shared/*"],

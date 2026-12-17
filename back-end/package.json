@@ -5,12 +5,6 @@
   "author": "Lucas Sahdo",
   "private": true,
   "license": "UNLICENSED",
-  "imports": {
-    "#config/*": "./dist/config/*.js",
-    "#shared/*": "./dist/shared/*.js",
-    "#modules/*": "./dist/modules/*.js",
-    "#src/*": "./dist/*.js"
-  },
   "scripts": {
     "build": "nest build",
     "deploy": "nest deploy",
