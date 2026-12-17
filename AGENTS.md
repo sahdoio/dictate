@@ -20,7 +20,8 @@ Dictate discovers the business actions a SaaS product offers, organizes them int
 front-end/            Next.js app (connect, discovery, catalog, chat screens)
 back-end/             NestJS API
   src/modules/
-    iam/              Single demo user for the MVP (no sign-up/login yet)
+    iam/              Users (TypeORM), login with JWT, global auth guard
+  src/database/       TypeORM data source, migrations, seeders
     integrations/     Product detection, connection, discovery, catalog, executor
       brevo/          Brevo-specific client, OpenAPI source, private actions
     ai-platform/      Chat endpoint and LangChain.js agent
@@ -41,6 +42,7 @@ evidence/             Sanitized evidence for private actions (no secrets)
 
 ```bash
 pnpm install          # from the repo root
+pnpm db:setup         # migrations + default user (docs/authentication.md)
 pnpm dev              # runs front-end and back-end together
 pnpm --filter back-end test
 pnpm --filter front-end lint

@@ -34,6 +34,28 @@ export function CatalogView() {
   const [classification, setClassification] = useState<ClassificationFilter>("all");
   const [enabledOnly, setEnabledOnly] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+
+  // The export endpoint needs the bearer token, so a plain link cannot be used.
+  async function exportJson() {
+    setExporting(true);
+    setExportError(null);
+    try {
+      const data = await api.exportCatalog();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${catalog?.product ?? "dictate"}-catalog.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setExportError(errorMessage(err));
+    } finally {
+      setExporting(false);
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -93,11 +115,18 @@ export function CatalogView() {
             : "Typed business actions the agent can execute."
         }
         actions={
-          <a href={api.catalogExportUrl} className={buttonSecondary} target="_blank" rel="noreferrer">
+          <button type="button" onClick={exportJson} disabled={exporting} className={buttonSecondary}>
+            {exporting && <Spinner className="h-3.5 w-3.5" />}
             Export JSON
-          </a>
+          </button>
         }
       />
+
+      {exportError && (
+        <div className="px-8 pt-4">
+          <ErrorNotice>{exportError}</ErrorNotice>
+        </div>
+      )}
 
       {loading ? (
         <div className="flex items-center gap-2 px-8 py-6 text-sm text-zinc-500">

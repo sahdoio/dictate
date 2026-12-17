@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useAuth } from "./auth-context";
 import { useConnection } from "./connection-context";
 import { Logo } from "./logo";
 
@@ -44,6 +45,7 @@ export function Sidebar() {
       <div className="border-t border-zinc-200 px-5 py-4">
         <ConnectionBadge />
       </div>
+      <UserCard />
     </aside>
   );
 }
@@ -77,6 +79,36 @@ function ConnectionBadge() {
         {detail && <span className="block truncate text-zinc-500">{detail}</span>}
       </span>
     </Link>
+  );
+}
+
+function UserCard() {
+  const { user, logout } = useAuth();
+  if (!user) return null;
+  const initial = (user.name || user.email).trim().charAt(0).toUpperCase();
+
+  return (
+    <div className="border-t border-zinc-200 px-3 py-3">
+      <div className="flex items-center gap-2.5 px-2">
+        <span
+          aria-hidden
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 text-xs font-semibold text-white"
+        >
+          {initial}
+        </span>
+        <span className="min-w-0 text-xs">
+          <span className="block truncate font-medium text-zinc-800">{user.name}</span>
+          <span className="block truncate text-zinc-500">{user.email}</span>
+        </span>
+      </div>
+      <button
+        type="button"
+        onClick={logout}
+        className="mt-2 w-full rounded-md px-3 py-1.5 text-left text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+      >
+        Sign out
+      </button>
+    </div>
   );
 }
 

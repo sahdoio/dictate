@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
-import { currentUserId } from '../iam/current-user.js';
+import { CurrentUserId } from '../iam/auth.decorators.js';
 import { ChatUseCase } from './chat.use-case.js';
 
 @Controller('chat/conversations')
@@ -7,18 +7,18 @@ export class ChatController {
   constructor(private readonly chat: ChatUseCase) {}
 
   @Post()
-  create() {
-    return this.chat.create(currentUserId());
+  create(@CurrentUserId() userId: string) {
+    return this.chat.create(userId);
   }
 
   @Get(':id')
-  get(@Param('id') id: string) {
-    return this.chat.get(currentUserId(), id);
+  get(@CurrentUserId() userId: string, @Param('id') id: string) {
+    return this.chat.get(userId, id);
   }
 
   @Post(':id/messages')
   @HttpCode(200)
-  send(@Param('id') id: string, @Body() body: { message?: string }) {
-    return this.chat.send(currentUserId(), id, body?.message ?? '');
+  send(@CurrentUserId() userId: string, @Param('id') id: string, @Body() body: { message?: string }) {
+    return this.chat.send(userId, id, body?.message ?? '');
   }
 }

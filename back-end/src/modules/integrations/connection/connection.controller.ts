@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Post, Query } from '@nestjs/common';
-import { currentUserId } from '../../iam/current-user.js';
+import { CurrentUserId } from '../../iam/auth.decorators.js';
 import { IntegrationRegistry } from '../integration-registry.service.js';
 import { ConnectionUseCases } from './connection.use-cases.js';
 
@@ -17,24 +17,24 @@ export class ConnectionController {
   }
 
   @Get('connection')
-  get() {
-    return this.useCases.view(currentUserId());
+  get(@CurrentUserId() userId: string) {
+    return this.useCases.view(userId);
   }
 
   @Post('connection')
   @HttpCode(200)
-  connect(@Body() body: { integrationId?: string; apiKey?: string }) {
-    return this.useCases.connect(currentUserId(), body?.integrationId ?? 'brevo', body?.apiKey ?? '');
+  connect(@CurrentUserId() userId: string, @Body() body: { integrationId?: string; apiKey?: string }) {
+    return this.useCases.connect(userId, body?.integrationId ?? 'brevo', body?.apiKey ?? '');
   }
 
   @Post('connection/private-access')
   @HttpCode(200)
-  privateAccess(@Body() body: { credential?: string }) {
-    return this.useCases.setPrivateAccess(currentUserId(), body?.credential ?? '');
+  privateAccess(@CurrentUserId() userId: string, @Body() body: { credential?: string }) {
+    return this.useCases.setPrivateAccess(userId, body?.credential ?? '');
   }
 
   @Delete('connection')
-  disconnect() {
-    return this.useCases.disconnect(currentUserId());
+  disconnect(@CurrentUserId() userId: string) {
+    return this.useCases.disconnect(userId);
   }
 }

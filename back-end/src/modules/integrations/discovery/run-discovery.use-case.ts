@@ -63,8 +63,8 @@ export class RunDiscoveryUseCase {
     return run;
   }
 
-  get(id: string): DiscoveryRun {
-    const run = (this.runs.read() ?? []).find((r) => r.id === id);
+  get(userId: string, id: string): DiscoveryRun {
+    const run = (this.runs.read() ?? []).find((r) => r.id === id && r.userId === userId);
     if (!run) throw new NotFoundException('Discovery run not found.');
     return run;
   }

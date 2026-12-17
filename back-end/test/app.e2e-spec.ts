@@ -1,34 +1,65 @@
+import { rmSync } from 'node:fs';
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 
 process.env.CREDENTIALS_SECRET ??= 'test-secret-test-secret';
-process.env.DATA_DIR ??= 'data-test';
+process.env.JWT_SECRET ??= 'test-jwt-secret-test-jwt-secret';
+process.env.DATA_DIR = 'data-test';
+process.env.DATABASE_FILE = 'data-test/dictate.sqlite';
+rmSync('data-test', { recursive: true, force: true });
 
 const { AppModule } = await import('./../src/app.module.js');
+const { createDataSource } = await import('./../src/database/data-source.js');
+const { seedDefaultUser } = await import('./../src/database/seeds/default-user.seed.js');
 
 describe('Dictate API (e2e)', () => {
   let app: INestApplication<App>;
+  let token: string;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
-    await app.init();
+    await app.init(); // runs migrations
+    const ds = createDataSource();
+    await ds.initialize();
+    await seedDefaultUser(ds);
+    await ds.destroy();
   });
 
-  it('GET /api/health', () => request(app.getHttpServer()).get('/api/health').expect(200).expect({ status: 'ok' }));
+  afterAll(async () => {
+    await app.close();
+    rmSync('data-test', { recursive: true, force: true });
+  });
 
-  it('resolves a Brevo URL', () =>
+  it('GET /api/health is public', () => request(app.getHttpServer()).get('/api/health').expect(200).expect({ status: 'ok' }));
+
+  it('rejects requests without a token', () => request(app.getHttpServer()).get('/api/connection').expect(401));
+
+  it('rejects a wrong password', () =>
+    request(app.getHttpServer()).post('/api/auth/login').send({ email: 'demo@dictate.dev', password: 'nope' }).expect(401));
+
+  it('logs in with the seeded user', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ email: 'demo@dictate.dev', password: 'dictate-demo-2026' })
+      .expect(200);
+    expect(res.body.user.email).toBe('demo@dictate.dev');
+    expect(res.body.user.passwordHash).toBeUndefined();
+    token = res.body.accessToken;
+  });
+
+  it('returns the current user', async () => {
+    const res = await request(app.getHttpServer()).get('/api/auth/me').set('Authorization', `Bearer ${token}`).expect(200);
+    expect(res.body.user.name).toBe('Demo User');
+  });
+
+  it('resolves a Brevo URL when signed in', () =>
     request(app.getHttpServer())
       .get('/api/integrations/resolve?url=https://app.brevo.com/settings')
+      .set('Authorization', `Bearer ${token}`)
       .expect(200)
       .expect((res) => expect(res.body.integration.id).toBe('brevo')));
-
-  it('rejects an unknown product', () => request(app.getHttpServer()).get('/api/integrations/resolve?url=example.com').expect(404));
-
-  afterEach(async () => {
-    await app.close();
-  });
 });

@@ -4,6 +4,16 @@ Base URL: `http://localhost:4001/api` (front-end reads it from `NEXT_PUBLIC_API_
 All bodies are JSON. Errors are `{ "message": string, "code"?: string }` with a 4xx/5xx status.
 No endpoint ever returns a credential.
 
+## Authentication
+
+Every endpoint except `GET /health` and `POST /auth/login` requires `Authorization: Bearer <accessToken>`.
+A missing, invalid or expired token returns `401 { message }`.
+
+- `POST /auth/login` body `{ "email": "...", "password": "..." }` → `200 { "accessToken": "jwt", "user": { "id", "email", "name" } }`, or `401 { message: "Invalid email or password." }`.
+- `GET /auth/me` → `{ "user": { "id", "email", "name" } }`.
+
+Tokens expire after 12 hours. Sign-up and password reset are out of scope for the MVP; a default user is created by the seeder (see `docs/authentication.md`).
+
 ## Integrations
 
 ### `GET /integrations/resolve?url=<product url>`

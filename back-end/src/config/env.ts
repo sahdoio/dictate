@@ -7,6 +7,12 @@ const EnvSchema = z.object({
   /** Where verification evidence is written (repo-level evidence/ folder by default). */
   EVIDENCE_DIR: z.string().default('../evidence'),
   CREDENTIALS_SECRET: z.string().min(16, 'CREDENTIALS_SECRET must have at least 16 characters'),
+  JWT_SECRET: z.string().min(16, 'JWT_SECRET must have at least 16 characters'),
+  JWT_EXPIRES_IN_SECONDS: z.coerce.number().int().positive().default(12 * 60 * 60),
+  DATABASE_FILE: z.string().default('data/dictate.sqlite'),
+  SEED_USER_EMAIL: z.string().email().default('demo@dictate.dev'),
+  SEED_USER_PASSWORD: z.string().min(8).default('dictate-demo-2026'),
+  SEED_USER_NAME: z.string().default('Demo User'),
 
   LLM_PROVIDER: z.enum(['openai']).default('openai'),
   LLM_MODEL: z.string().default('gpt-4.1-mini'),

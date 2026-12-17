@@ -6,7 +6,9 @@
     "dev": "pnpm -r --parallel --filter front-end --filter back-end run dev",
     "build": "pnpm -r run build",
     "test": "pnpm --filter back-end test",
-    "lint": "pnpm -r run lint"
+    "lint": "pnpm -r run lint",
+    "db:setup": "pnpm --filter back-end db:setup",
+    "db:seed": "pnpm --filter back-end db:seed"
   },
   "engines": {
     "node": "^22.22.3 || ^24.15.0 || >=26.0.0"

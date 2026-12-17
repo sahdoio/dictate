@@ -1,8 +1,16 @@
 // Types and fetch helpers mirroring docs/api.md.
 
+import { clearSession, getToken, UNAUTHORIZED_EVENT, type User } from "./session";
+
 export const API_URL = (
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4001/api"
 ).replace(/\/+$/, "");
+
+// ---------- Authentication ----------
+
+export type { User } from "./session";
+
+export type LoginResponse = { accessToken: string; user: User };
 
 // ---------- Integrations ----------
 
@@ -139,11 +147,16 @@ export async function apiFetch<T>(
   path: string,
   { method = "GET", body, signal }: RequestOptions = {},
 ): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+
   let response: Response;
   try {
     response = await fetch(`${API_URL}${path}`, {
       method,
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
       signal,
@@ -165,6 +178,13 @@ export async function apiFetch<T>(
     } catch {
       data = null;
     }
+  }
+
+  if (response.status === 401 && path !== "/auth/login") {
+    // The token is missing, invalid or expired: drop the session and let the
+    // AuthProvider send the user back to the login page.
+    clearSession();
+    if (typeof window !== "undefined") window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
   }
 
   if (!response.ok) {
@@ -190,6 +210,10 @@ export function errorMessage(error: unknown): string {
 }
 
 export const api = {
+  login: (email: string, password: string) =>
+    apiFetch<LoginResponse>("/auth/login", { method: "POST", body: { email, password } }),
+  me: () => apiFetch<{ user: User }>("/auth/me"),
+
   resolveIntegration: (url: string) =>
     apiFetch<ResolveResponse>(`/integrations/resolve?url=${encodeURIComponent(url)}`),
 
@@ -211,7 +235,7 @@ export const api = {
   getRun: (id: string) => apiFetch<DiscoveryRun>(`/discovery/runs/${encodeURIComponent(id)}`),
 
   getCatalog: () => apiFetch<Catalog>("/catalog"),
-  catalogExportUrl: `${API_URL}/catalog/export`,
+  exportCatalog: () => apiFetch<unknown>("/catalog/export"),
 
   createConversation: () =>
     apiFetch<{ id: string }>("/chat/conversations", { method: "POST" }),

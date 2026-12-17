@@ -22,7 +22,7 @@ The MVP is also the foundation of **Dictate**, a product where a merchant descri
 - Execution through Brevo's official MCP server.
 - Voice input and transcription.
 - Sending campaigns (with explicit approval).
-- Sign-up / login (the MVP runs with a single demo user).
+- Sign-up and password reset (login exists; a seeder creates the default user).
 - Eval suite and external tracing.
 - Local / alternative models (Ollama, OpenRouter).
 
@@ -116,10 +116,10 @@ Initial scope (Brevo): every operation tagged Contacts, Email Campaigns and Auto
 
 - `front-end/`: Next.js (App Router). Screens: Chat, Connect, Discovery, Catalog.
 - `back-end/`: NestJS, layered per module.
-  - `iam`: single demo user for the MVP.
+  - `iam`: users stored with TypeORM, login with JWT, global auth guard. A seeder creates the default user.
   - `integrations`: product detection by domain, connection validation, discovery runs, catalog store, executor.
   - `ai-platform`: chat endpoint and the LangChain.js agent. Tools are built from the enabled catalog actions.
-- Persistence: SQLite (or JSON files) for connections, discovery runs and the catalog. Credentials are encrypted at rest.
+- Persistence: TypeORM + SQLite for users (migrations + seeders). Connections, discovery runs, conversations and the catalog use JSON files in `back-end/data/` for now. Credentials are encrypted at rest.
 - LLM: configurable via env (`LLM_PROVIDER`, `LLM_MODEL`), OpenAI by default, native tool calling.
 
 ## Adding another product

@@ -10,12 +10,14 @@ Dictate identifies a SaaS product from its URL, connects to your account, discov
 
 - [Product spec](docs/spec.md)
 - [Guardrails](docs/guardrails.md)
+- [Authentication and the default user](docs/authentication.md)
+- [HTTP API](docs/api.md)
 - [Agent instructions](AGENTS.md)
 
 ## Stack
 
 - `front-end/`: Next.js
-- `back-end/`: NestJS, LangChain.js, Zod
+- `back-end/`: NestJS, TypeORM (SQLite), LangChain.js, Zod
 
 ## Quick start
 
@@ -23,6 +25,14 @@ Requires Node.js 22.22+ (or 24.15+) and pnpm.
 
 ```bash
 pnpm install
-cp .env.example back-end/.env   # then fill in OPENAI_API_KEY and CREDENTIALS_SECRET
+cp .env.example back-end/.env   # then fill in OPENAI_API_KEY, CREDENTIALS_SECRET and JWT_SECRET
+pnpm db:setup                   # migrations + default user
 pnpm dev                        # front-end on :3000, back-end on :4001
 ```
+
+Sign in at http://localhost:3000 with the default local user:
+
+- Email: `demo@dictate.dev`
+- Password: `dictate-demo-2026`
+
+Details and how to change them: [docs/authentication.md](docs/authentication.md).
