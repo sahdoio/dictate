@@ -1,4 +1,4 @@
-import type { ExtractedOperation } from '../../domain/openapi-parser.js';
+import type { ExtractedOperation } from '../openapi-parser.js';
 
 export type Enrichment = {
   operationId: string;

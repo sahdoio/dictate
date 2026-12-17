@@ -1,14 +1,5 @@
-import type { AccountInfo } from './integration.js';
-
-export type Connection = {
-  userId: string;
-  integrationId: string;
-  account: AccountInfo;
-  connectedAt: string;
-  hasPrivateCredential: boolean;
-};
-
-export type ConnectionCredentials = { apiKey: string; privateCredential?: string };
+import type { AccountInfo } from './account-info.js';
+import type { Connection, ConnectionCredentials } from './connection.entity.js';
 
 /** One product connection per user. Implementations must store credentials encrypted. */
 export abstract class ConnectionRepository {

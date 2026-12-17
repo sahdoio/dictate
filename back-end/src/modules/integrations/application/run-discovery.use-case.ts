@@ -2,12 +2,13 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { newId } from '../../../shared/domain/ids.js';
 import { log } from '../../../shared/infra/logging/logger.js';
 import { withSpan } from '../../../shared/infra/telemetry/spans.js';
-import type { CatalogAction } from '../domain/catalog-action.js';
+import type { CatalogAction } from '../domain/catalog-action.entity.js';
 import { CatalogRepository } from '../domain/catalog.repository.js';
-import { ConnectionRepository } from '../domain/connection.js';
-import { DiscoveryRunRepository, type DiscoveryRun } from '../domain/discovery-run.js';
+import { ConnectionRepository } from '../domain/connection.repository.js';
+import { DiscoveryRunRepository } from '../domain/discovery-run.repository.js';
+import { type DiscoveryRun } from '../domain/discovery-run.entity.js';
 import { IntegrationRegistry } from '../domain/integration-registry.js';
-import { extractOperations, stableActionId, type ExtractedOperation } from '../domain/openapi-parser.js';
+import { extractOperations, stableActionId, type ExtractedOperation } from './openapi-parser.js';
 import { ActionEnricher, type Enrichment } from './ports/action-enricher.port.js';
 import { ApiSpecFetcher } from './ports/api-spec-fetcher.port.js';
 

@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { brevoIntegration } from './brevo/brevo.integration.js';
-import type { IntegrationDefinition } from '../domain/integration.js';
+import type { IntegrationDefinition } from '../domain/integration-definition.js';
 import { IntegrationRegistry } from '../domain/integration-registry.js';
 
 @Injectable()

@@ -33,11 +33,3 @@ export const CatalogActionSchema = z.object({
 });
 
 export type CatalogAction = z.infer<typeof CatalogActionSchema>;
-
-export const CatalogSchema = z.object({
-  product: z.string(),
-  generatedAt: z.string().nullable(),
-  actions: z.array(CatalogActionSchema),
-});
-
-export type Catalog = z.infer<typeof CatalogSchema>;
