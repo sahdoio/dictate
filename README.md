@@ -12,6 +12,7 @@ Dictate identifies a SaaS product from its URL, connects to your account, discov
 - [Guardrails](docs/guardrails.md)
 - [Authentication and the default user](docs/authentication.md)
 - [Connect Brevo (create the API key and connect it)](docs/connect-brevo.md)
+- [Observability: logs today, telemetry plan](docs/observability.md)
 - [HTTP API](docs/api.md)
 - [Agent instructions](AGENTS.md)
 

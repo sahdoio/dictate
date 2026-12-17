@@ -18,6 +18,8 @@ WEB := pnpm --filter front-end
 ARGS := $(filter-out $(firstword $(MAKECMDGOALS)),$(MAKECMDGOALS))
 
 .DEFAULT_GOAL := help
+
+.PHONY: logs-api logs-api-errors
 .PHONY: help go go-hard env up down restart ps logs setup dev api web \
 	db-migrate db-revert db-status db-seed db-reset db-migration db-shell \
 	test test-unit test-e2e lint typecheck build clean
@@ -58,8 +60,15 @@ restart: down up ## Restart the containers
 ps: ## Show the containers
 	$(DC) ps
 
-logs: ## Follow the container logs
+logs: ## Follow the container logs (PostgreSQL)
 	$(DC) logs -f --tail=20
+
+logs-api: ## Follow the API logs, pretty printed (from back-end/logs/current.log)
+	@test -e back-end/logs/current.log || (echo "No API log yet: start the API with make go or make api." && exit 1)
+	tail -n 50 -F back-end/logs/current.log | $(API) exec pino-pretty --translateTime SYS:HH:MM:ss.l --ignore pid,hostname
+
+logs-api-errors: ## Show the last warnings and errors from the API log as JSON
+	@grep -hE '"level":(40|50|60)' back-end/logs/api*.log 2>/dev/null | tail -n 50 || echo "No warnings or errors."
 
 setup: ## Install dependencies
 	pnpm install
