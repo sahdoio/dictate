@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { env } from '../../../config/env.js';
+import { env } from '#config/env.js';
 
 /** Minimal JSON-file persistence. Good enough for a single-user MVP. */
 export class JsonStore<T> {

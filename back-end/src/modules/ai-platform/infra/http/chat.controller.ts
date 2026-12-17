@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
-import { CurrentUserId } from '../../../iam/infra/http/auth.decorators.js';
-import { ChatUseCase } from '../../application/chat.use-case.js';
+import { CurrentUserId } from '#modules/iam/infra/http/auth.decorators.js';
+import { ChatUseCase } from '#modules/ai-platform/application/chat.use-case.js';
 
 @Controller('chat/conversations')
 export class ChatController {

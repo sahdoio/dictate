@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import pino, { type Logger, type TransportTargetOptions } from 'pino';
-import { activeTraceIds } from '../telemetry/spans.js';
+import { activeTraceIds } from '#shared/infra/telemetry/spans.js';
 import { requestContext } from './request-context.js';
 
 const SENSITIVE_KEYS = /^(api[-_]?key|authorization|cookie|set-cookie|x-csrf-token|credential|password|token|secret|email|firstname|lastname|name|htmlcontent|subject|content|message)$/i;

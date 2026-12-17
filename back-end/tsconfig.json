@@ -18,6 +18,14 @@
     "skipLibCheck": true,
     "strict": true,
     "strictPropertyInitialization": false,
-    "types": ["vitest/globals", "node"]
+    "types": ["vitest/globals", "node"],
+    // Same aliases as "imports" in package.json: TypeScript, tsx and Vitest read these (src/),
+    // Node resolves the package.json ones at runtime (dist/).
+    "paths": {
+      "#config/*": ["./src/config/*"],
+      "#shared/*": ["./src/shared/*"],
+      "#modules/*": ["./src/modules/*"],
+      "#src/*": ["./src/*"]
+    }
   }
 }

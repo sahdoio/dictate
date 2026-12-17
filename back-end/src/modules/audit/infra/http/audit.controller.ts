@@ -1,6 +1,6 @@
 import { Controller, Get, Query } from '@nestjs/common';
-import { CurrentUserId } from '../../../iam/infra/http/auth.decorators.js';
-import { AuditTrail } from '../../application/audit-trail.js';
+import { CurrentUserId } from '#modules/iam/infra/http/auth.decorators.js';
+import { AuditTrail } from '#modules/audit/application/audit-trail.js';
 
 /** Read-only view of the signed-in user's own audit trail. */
 @Controller('audit/events')

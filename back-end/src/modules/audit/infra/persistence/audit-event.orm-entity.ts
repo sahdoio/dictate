@@ -1,5 +1,5 @@
 import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn } from 'typeorm';
-import type { AuditEventType, AuditStatus } from '../../domain/audit-event.entity.js';
+import type { AuditEventType, AuditStatus } from '#modules/audit/domain/audit-event.entity.js';
 
 @Entity('audit_events')
 export class AuditEventOrmEntity {

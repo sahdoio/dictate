@@ -1,8 +1,8 @@
 import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
-import { log } from '../../../shared/infra/logging/logger.js';
-import { UserRepository } from '../domain/user.repository.js';
+import { log } from '#shared/infra/logging/logger.js';
+import { UserRepository } from '#modules/iam/domain/user.repository.js';
 import { type AuthUser } from './dto/auth-user.dto.js';
-import { type User } from '../domain/user.entity.js';
+import { type User } from '#modules/iam/domain/user.entity.js';
 import { AccessTokenIssuer } from './ports/access-token-issuer.port.js';
 import { PasswordHasher } from './ports/password-hasher.port.js';
 

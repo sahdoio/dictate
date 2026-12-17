@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
-import { createChatModel } from '../../../../shared/infra/llm/chat-model.factory.js';
-import { log } from '../../../../shared/infra/logging/logger.js';
-import type { ExtractedOperation } from '../../application/openapi-parser.js';
-import { ActionEnricher, type Enrichment, type EnrichmentResult } from '../../application/ports/action-enricher.port.js';
+import { createChatModel } from '#shared/infra/llm/chat-model.factory.js';
+import { log } from '#shared/infra/logging/logger.js';
+import type { ExtractedOperation } from '#modules/integrations/application/openapi-parser.js';
+import { ActionEnricher, type Enrichment, type EnrichmentResult } from '#modules/integrations/application/ports/action-enricher.port.js';
 
 const EnrichmentSchema = z.object({
   actions: z.array(

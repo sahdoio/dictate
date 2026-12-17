@@ -3,7 +3,7 @@ import type { Serialized } from '@langchain/core/load/serializable';
 import type { BaseMessage } from '@langchain/core/messages';
 import type { LLMResult } from '@langchain/core/outputs';
 import { context, SpanKind, SpanStatusCode, type Context, type Span } from '@opentelemetry/api';
-import { tracer } from '../../../../shared/infra/telemetry/spans.js';
+import { tracer } from '#shared/infra/telemetry/spans.js';
 
 type Usage = { input_tokens?: number; output_tokens?: number };
 
