@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { Ajv, type ValidateFunction } from 'ajv';
 import addFormatsModule from 'ajv-formats';
+import { SpanStatusCode, trace } from '@opentelemetry/api';
 import { log } from '../../../shared/infra/logging/logger.js';
+import { withSpan } from '../../../shared/infra/telemetry/spans.js';
 import type { CatalogAction } from '../domain/catalog-action.js';
 import { CatalogRepository } from '../domain/catalog.repository.js';
 import { ConnectionRepository } from '../domain/connection.js';
@@ -57,9 +59,24 @@ export class ExecuteActionUseCase {
     (addFormats as unknown as (a: Ajv) => void)(this.ajv);
   }
 
-  async execute(userId: string, actionId: string, rawArgs: unknown, runId?: string): Promise<ExecutionResult> {
+  /** One span per action: outcome and error code are attributes; the product HTTP call nests under it. */
+  execute(userId: string, actionId: string, rawArgs: unknown, runId?: string): Promise<ExecutionResult> {
+    return withSpan(`action ${actionId}`, { 'dictate.action.id': actionId, ...(runId ? { 'dictate.run_id': runId } : {}) }, async (span) => {
+      const result = await this.executeAction(userId, actionId, rawArgs, runId);
+      span.setAttribute('dictate.action.outcome', result.ok ? 'success' : 'error');
+      if (!result.ok) {
+        span.setAttribute('dictate.action.error_code', result.code);
+        span.setStatus({ code: SpanStatusCode.ERROR, message: result.code });
+      }
+      if (result.ok && result.verification) span.setAttribute('dictate.action.verified', result.verification.ok);
+      return result;
+    });
+  }
+
+  private async executeAction(userId: string, actionId: string, rawArgs: unknown, runId?: string): Promise<ExecutionResult> {
     const action = this.catalog.find(actionId);
     if (!action) return { ok: false, actionId, code: 'unknown_action', message: `Action "${actionId}" is not in the catalog.` };
+    trace.getActiveSpan()?.setAttributes({ 'dictate.action.classification': action.classification, 'dictate.action.verification': action.verification.status, 'http.request.method': action.transport.method });
     if (!action.enabled) return { ok: false, actionId, code: 'action_disabled', message: action.disabledReason ?? 'This action is disabled.' };
 
     const args = (rawArgs && typeof rawArgs === 'object' ? { ...(rawArgs as object) } : {}) as Record<string, unknown>;

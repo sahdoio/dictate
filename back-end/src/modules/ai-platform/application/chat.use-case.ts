@@ -2,7 +2,9 @@ import { BadRequestException, Injectable, ServiceUnavailableException } from '@n
 import { env } from '../../../config/env.js';
 import { LlmNotConfiguredError } from '../../../shared/domain/errors.js';
 import { newId } from '../../../shared/domain/ids.js';
+import { trace } from '@opentelemetry/api';
 import { log } from '../../../shared/infra/logging/logger.js';
+import { withSpan } from '../../../shared/infra/telemetry/spans.js';
 import { ExecuteActionUseCase } from '../../integrations/application/execute-action.use-case.js';
 import { CatalogRepository } from '../../integrations/domain/catalog.repository.js';
 import { ConnectionRepository } from '../../integrations/domain/connection.js';
@@ -65,6 +67,7 @@ export class ChatUseCase {
         ? 'The action catalog is empty, so I cannot run any action yet. Open **Discovery**, run it, and then ask me again.'
         : null;
     if (blocked) {
+      trace.getActiveSpan()?.addEvent('chat.turn_blocked', { reason: connection ? 'empty_catalog' : 'not_connected' });
       log('warn', 'chat.turn_blocked', { runId, conversationId, reason: connection ? 'empty_catalog' : 'not_connected' });
       const assistant: ChatMessage = { role: 'assistant', content: blocked, toolCalls: [], createdAt: new Date().toISOString() };
       this.conversations.append(userId, conversationId, userMessage, assistant);
@@ -74,14 +77,18 @@ export class ChatUseCase {
     let reply: string;
     try {
       log('info', 'chat.turn_started', { runId, conversationId });
-      reply = await this.agent.run({
-        systemPrompt: SYSTEM_PROMPT.replace('{product}', catalog.product)
-          .replace('{today}', new Date().toISOString().slice(0, 10)),
-        history: [...conv.messages, userMessage].slice(-e.AGENT_MAX_HISTORY).map((m) => ({ role: m.role, content: m.content })),
-        actions: enabledActions,
-        execute: (actionId, args) => this.executeAction.execute(userId, actionId, args, runId),
-        onToolCall: (record) => toolCalls.push(record),
-        limits: { maxToolCalls: e.AGENT_MAX_TOOL_CALLS, timeoutMs: e.AGENT_TIMEOUT_MS },
+      reply = await withSpan('chat.turn', { 'dictate.conversation_id': conversationId, 'dictate.run_id': runId, 'dictate.tools_offered': enabledActions.length }, async (span) => {
+        const text = await this.agent.run({
+          systemPrompt: SYSTEM_PROMPT.replace('{product}', catalog.product)
+            .replace('{today}', new Date().toISOString().slice(0, 10)),
+          history: [...conv.messages, userMessage].slice(-e.AGENT_MAX_HISTORY).map((m) => ({ role: m.role, content: m.content })),
+          actions: enabledActions,
+          execute: (actionId, args) => this.executeAction.execute(userId, actionId, args, runId),
+          onToolCall: (record) => toolCalls.push(record),
+          limits: { maxToolCalls: e.AGENT_MAX_TOOL_CALLS, timeoutMs: e.AGENT_TIMEOUT_MS },
+        });
+        span.setAttributes({ 'dictate.tool_calls': toolCalls.length, 'dictate.tool_calls.failed': toolCalls.filter((t) => t.status === 'error').length });
+        return text;
       });
       log('info', 'chat.turn_finished', { runId, toolCalls: toolCalls.length, failed: toolCalls.filter((t) => t.status === 'error').length });
     } catch (err) {

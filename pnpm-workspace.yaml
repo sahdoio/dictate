@@ -3,5 +3,6 @@ packages:
   - back-end
 allowBuilds:
   esbuild: false
+  protobufjs: false
   sharp: false
   unrs-resolver: false

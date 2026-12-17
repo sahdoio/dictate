@@ -1,4 +1,6 @@
 import './config/load-env.js';
+// Must run before Nest and its dependencies are loaded, so they get instrumented.
+import './shared/infra/telemetry/tracing.js';
 import { NestFactory } from '@nestjs/core';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module.js';

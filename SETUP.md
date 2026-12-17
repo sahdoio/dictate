@@ -22,12 +22,13 @@ make go
 It:
 
 1. creates `.env` from `.env.example` and generates `CREDENTIALS_SECRET` and `JWT_SECRET`;
-2. starts PostgreSQL on `:5442` (databases `dictate` and `dictate_test`) and waits until it is healthy;
+2. starts PostgreSQL on `:5442` (databases `dictate` and `dictate_test`), the OpenTelemetry Collector (`:4319`) and Jaeger (`:16687`), and waits until they are healthy;
 3. installs dependencies (`pnpm install`);
 4. applies the migrations and seeds the default user;
 5. starts both apps:
    - Web: http://localhost:3000
    - API: http://localhost:4001/api/health
+   - Traces (Jaeger): http://localhost:16687
 
 **Before the first chat**, set your OpenAI key in `.env` (the API reloads on save):
 
@@ -48,7 +49,8 @@ Then sign in with the default local user (see [docs/authentication.md](docs/auth
 | `make` | List every target |
 | `make go` | Infra up, dependencies, migrations, seed, then API + web |
 | `make go-hard` | Wipe the database volume and local data, then `make go` |
-| `make up` / `make down` | Start / stop PostgreSQL (data is kept) |
+| `make up` / `make down` | Start / stop PostgreSQL, the OpenTelemetry Collector and Jaeger (data is kept) |
+| `make traces` | Open Jaeger, the trace UI (see [Traces](#traces)) |
 | `make dev` | Pending migrations + API and web together |
 | `make api` / `make web` | Only one of the apps |
 | `make db-migrate` / `make db-revert` | Apply pending migrations / revert the last one |
@@ -58,7 +60,7 @@ Then sign in with the default local user (see [docs/authentication.md](docs/auth
 | `make db-migration create_campaigns` | Create an empty migration file (register it in `back-end/src/shared/infra/database/data-source.ts`) |
 | `make db-shell` | Open `psql` on the development database |
 | `make test` | Unit tests + e2e tests (the e2e suite uses the real PostgreSQL, database `dictate_test`) |
-| `make logs-api` | Follow the API logs, pretty printed (see [Logs](#logs)) |
+| `make log` | Follow the API log file live, pretty printed (see [Logs](#logs)); `make logs-api` is the same |
 | `make logs-api-errors` | Last warnings and errors from the API log |
 | `make lint` / `make typecheck` / `make build` | Quality checks and production builds |
 
@@ -84,7 +86,7 @@ The API logs with [pino](https://getpino.io) through `nestjs-pino`:
 
 - **Terminal** (`make go`, `make dev`, `make api`): colored, human-readable lines.
 - **Files**: one JSON object per line in `back-end/logs/` (git-ignored), rotated daily, 7 days kept. `back-end/logs/current.log` always points at today's file.
-- **Follow them** from another terminal with `make logs-api`, or list recent problems with `make logs-api-errors`.
+- **Follow them** from another terminal with `make log`, or list recent problems with `make logs-api-errors`.
 
 Every HTTP request gets a request id (`x-request-id`, accepted from the caller or generated). It is returned in the response header and attached to the request's log line and to every domain event logged while handling it (`chat.turn_started`, `action.executed`, ...). To trace one chat turn:
 
@@ -94,6 +96,29 @@ grep '<request-id>' back-end/logs/current.log | pnpm --filter back-end exec pino
 
 Credentials, cookies, emails and message contents are redacted before they are written. Settings (`.env`): `LOG_LEVEL`, `LOG_FORMAT` (`pretty` or `json`), `LOG_DIR`. Telemetry plans (traces, metrics, LLM tracing): [docs/observability.md](docs/observability.md).
 
+## Traces
+
+The API is instrumented with **OpenTelemetry**. It sends traces to the **OpenTelemetry Collector** (`:4319`), which forwards them to **Jaeger**, the trace UI. Both run in Docker with `make up` / `make go`.
+
+```
+Dictate API ──OTLP──▶ OpenTelemetry Collector ──▶ Jaeger (http://localhost:16687)
+```
+
+Open Jaeger with `make traces`, pick the service **dictate-api**, click **Find Traces** and open a request. A chat turn shows up as one timeline:
+
+```
+POST /api/chat/conversations/:id/messages
+└─ chat.turn                      tools offered, tool calls, failures
+   ├─ chat gpt-4.1-mini           model, input and output tokens
+   ├─ action contacts_create_list outcome, error code
+   │  └─ POST api.brevo.com       status code
+   └─ chat gpt-4.1-mini
+```
+
+Discovery runs show one span per step (`discovery.fetch_sources`, `discovery.enrich_actions`, ...), and SQL queries appear under the requests that ran them. Every log line written inside a span carries its `trace_id`, so you can go from a log line to its trace by searching the id in Jaeger.
+
+Prompts, completions, credentials and personal data are not recorded. Jaeger keeps traces in memory, so they reset when its container restarts. Set `OTEL_SDK_DISABLED=true` in `.env` to turn tracing off. Plans for metrics and LLM tracing: [docs/observability.md](docs/observability.md).
+
 ## Where data lives
 
 - PostgreSQL (Docker volume `dictate-postgres-data`): users.
@@ -102,7 +127,7 @@ Credentials, cookies, emails and message contents are redacted before they are w
 
 ## Troubleshooting
 
-- **Port already in use:** change `POSTGRES_PORT`, `PORT` or the web port in `.env` (keep the related URLs in sync). `make go` uses `:3000`, `:4001` and `:5442`.
+- **Port already in use:** change `POSTGRES_PORT`, `PORT` or the web port in `.env` (keep the related URLs in sync). `make go` uses `:3000`, `:4001`, `:5442`, `:4319` and `:16687`.
 - **`429 You have no credits remaining` in the chat:** the OpenAI account needs credits (Settings → Billing).
 - **`Your session expired`:** sign in again; tokens last 12 hours (`JWT_EXPIRES_IN_SECONDS`).
 - **Start over:** `make go-hard`.

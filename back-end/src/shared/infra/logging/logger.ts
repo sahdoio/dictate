@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import pino, { type Logger, type TransportTargetOptions } from 'pino';
+import { activeTraceIds } from '../telemetry/spans.js';
 import { requestContext } from './request-context.js';
 
 const SENSITIVE_KEYS = /^(api[-_]?key|authorization|cookie|set-cookie|x-csrf-token|credential|password|token|secret|email|firstname|lastname|name|htmlcontent|subject|content|message)$/i;
@@ -65,6 +66,11 @@ function createRootLogger(): Logger {
     level,
     base: { service: 'dictate-api' },
     timestamp: pino.stdTimeFunctions.isoTime,
+    // Log ↔ trace correlation: every line written inside a span carries its OpenTelemetry ids.
+    mixin: () => {
+      const ids = activeTraceIds();
+      return ids ? { trace_id: ids.traceId, span_id: ids.spanId } : {};
+    },
     // Second safety net on top of redact(): headers that must never reach a log line.
     redact: { paths: ['req.headers.authorization', 'req.headers.cookie', 'req.headers["api-key"]', 'res.headers["set-cookie"]'], censor: '[redacted]' },
     transport: { targets },

@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { newId } from '../../../shared/domain/ids.js';
 import { log } from '../../../shared/infra/logging/logger.js';
+import { withSpan } from '../../../shared/infra/telemetry/spans.js';
 import type { CatalogAction } from '../domain/catalog-action.js';
 import { CatalogRepository } from '../domain/catalog.repository.js';
 import { ConnectionRepository } from '../domain/connection.js';
@@ -71,7 +72,11 @@ export class RunDiscoveryUseCase {
     s.status = 'running';
     this.save(run);
     try {
-      const { value, detail } = await fn();
+      const { value, detail } = await withSpan(`discovery.${key}`, { 'dictate.discovery.step': key }, async (span) => {
+        const result = await fn();
+        span.setAttribute('dictate.discovery.detail', result.detail);
+        return result;
+      });
       s.status = 'done';
       s.detail = detail;
       this.save(run);
@@ -84,7 +89,15 @@ export class RunDiscoveryUseCase {
     }
   }
 
-  private async execute(run: DiscoveryRun) {
+  private execute(run: DiscoveryRun) {
+    return withSpan('discovery.run', { 'dictate.discovery.run_id': run.id, 'dictate.integration': run.integrationId }, async (span) => {
+      await this.executeSteps(run);
+      span.setAttribute('dictate.discovery.status', run.status);
+      if (run.summary) span.setAttributes({ 'dictate.catalog.actions': run.summary.total, 'dictate.catalog.enabled': run.summary.enabled });
+    });
+  }
+
+  private async executeSteps(run: DiscoveryRun) {
     const integration = this.registry.get(run.integrationId);
     log('info', 'discovery.started', { runId: run.id, integrationId: integration.id });
     try {
