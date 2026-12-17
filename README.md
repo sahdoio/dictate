@@ -24,5 +24,5 @@ Requires Node.js 22.22+ (or 24.15+) and pnpm.
 ```bash
 pnpm install
 cp .env.example back-end/.env   # then fill in OPENAI_API_KEY and CREDENTIALS_SECRET
-pnpm dev                        # front-end on :3000, back-end on :3001
+pnpm dev                        # front-end on :3000, back-end on :4001
 ```

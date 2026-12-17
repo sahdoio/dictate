@@ -1,8 +1,9 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-app-sans);
+  --font-display: var(--font-app-display);
+  --font-mono: var(--font-app-mono);
 }
 
 html,
@@ -11,7 +12,7 @@ body {
 }
 
 body {
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-app-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
 /* Minimal markdown styling for assistant messages. */
@@ -39,7 +40,7 @@ body {
   font-weight: 600;
 }
 .markdown code {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-family: var(--font-app-mono), ui-monospace, monospace;
   font-size: 0.85em;
   background: #f4f4f5;
   border-radius: 0.25rem;
@@ -69,4 +70,11 @@ body {
   border-left: 3px solid #e4e4e7;
   padding-left: 0.75em;
   color: #52525b;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-app-display), var(--font-app-sans), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.02em;
 }

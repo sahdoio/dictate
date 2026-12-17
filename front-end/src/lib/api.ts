@@ -1,7 +1,7 @@
 // Types and fetch helpers mirroring docs/api.md.
 
 export const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api"
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4001/api"
 ).replace(/\/+$/, "");
 
 // ---------- Integrations ----------

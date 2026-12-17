@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 const EnvSchema = z.object({
-  PORT: z.coerce.number().default(3001),
+  PORT: z.coerce.number().default(4001),
   FRONTEND_ORIGIN: z.string().default('http://localhost:3000'),
   DATA_DIR: z.string().default('data'),
   /** Where verification evidence is written (repo-level evidence/ folder by default). */

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useConnection } from "./connection-context";
+import { Logo } from "./logo";
 
 const NAV = [
   { href: "/", label: "Chat" },
@@ -17,10 +18,10 @@ export function Sidebar() {
   return (
     <aside className="flex w-56 shrink-0 flex-col border-r border-zinc-200 bg-zinc-50">
       <div className="px-5 py-5">
-        <Link href="/" className="text-lg font-semibold tracking-tight text-zinc-900">
-          Dictate
+        <Link href="/" aria-label="Dictate home">
+          <Logo size={30} />
         </Link>
-        <p className="text-xs text-zinc-500">Action catalog and agent</p>
+        <p className="mt-2 text-xs text-zinc-500">Say it. Your tools do it.</p>
       </div>
       <nav className="flex flex-1 flex-col gap-0.5 px-3">
         {NAV.map((item) => {

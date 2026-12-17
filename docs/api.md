@@ -1,6 +1,6 @@
 # Back-end HTTP API
 
-Base URL: `http://localhost:3001/api` (front-end reads it from `NEXT_PUBLIC_API_URL`).
+Base URL: `http://localhost:4001/api` (front-end reads it from `NEXT_PUBLIC_API_URL`).
 All bodies are JSON. Errors are `{ "message": string, "code"?: string }` with a 4xx/5xx status.
 No endpoint ever returns a credential.
 
