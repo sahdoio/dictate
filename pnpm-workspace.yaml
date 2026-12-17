@@ -1,0 +1,6 @@
+packages:
+  - front-end
+  - back-end
+allowBuilds:
+  sharp: false
+  unrs-resolver: false

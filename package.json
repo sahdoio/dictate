@@ -1,0 +1,14 @@
+{
+  "name": "dictate",
+  "private": true,
+  "description": "Discover business actions in a SaaS product and let an AI agent execute them from chat.",
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter front-end --filter back-end run dev",
+    "build": "pnpm -r run build",
+    "test": "pnpm --filter back-end test",
+    "lint": "pnpm -r run lint"
+  },
+  "engines": {
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
+  }
+}

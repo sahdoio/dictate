@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.next/
+out/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+*.sqlite
+*.db
+data/
+.DS_Store
+.vscode/
+.idea/
+*.har
+*.tsbuildinfo
