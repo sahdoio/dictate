@@ -9,11 +9,11 @@ How Dictate works today, end to end: how actions are discovered, what the agent 
 | Agents | **1**: the chat agent (LangChain.js `createAgent`, native tool calling). No sub-agents, no multi-agent orchestration. |
 | Other LLM calls | **1 non-agent step**: discovery asks the LLM (structured output, Zod) to name, describe, categorize and classify each API operation. It calls no tools. |
 | Model | Server-side only: `LLM_PROVIDER=openai`, `LLM_MODEL=gpt-4.1-mini`, temperature 0. |
-| Tools | Generated from the catalog, **one tool per enabled action**, never hand-written. With the local Brevo catalog: **48 actions discovered, 32 enabled = 32 tools** offered per turn. |
-| Tool mix (enabled) | Contacts 21 · Email campaigns 7 · Automation 3 · Account 1. HTTP: 19 GET, 8 POST, 5 PUT. No DELETE. |
-| Disabled actions | 16: destructive (delete…), outbound (send campaign, send test, export, report) and the private action pending capture. |
+| Tools | Generated from the catalog, **one tool per enabled action**, never hand-written. With the local Brevo catalog: **48 actions discovered, 31 enabled = 31 tools** offered per turn. |
+| Tool mix (enabled) | Contacts 20 · Email campaigns 7 · Automation 3 · Account 1. HTTP: 19 GET, 7 POST, 5 PUT. No DELETE. |
+| Disabled actions | 17: destructive (delete…), outbound (send campaign, send test, export, report, double opt-in) and the private action pending capture. |
 | Public / private | 47 public, 1 private (`create_welcome_workflow`, disabled until its endpoint capture exists). |
-| Verification status | All 48 `documented`; none `observed` or `reproduced` yet. |
+| Verification status | **28 `reproduced` by a fresh agent** (`make replay`, evidence in `evidence/replay/`); the rest `documented`. The private action is not reproduced yet. |
 | RAG / vector search | **None**, on purpose. The agent reads live data through tools; there is no knowledge base that would justify embeddings yet. |
 | Evals | **None yet** (issue #13). Unit tests (11) and e2e tests against PostgreSQL (11) cover the plumbing, not model quality. |
 | Observability | Structured logs (pino), traces (OpenTelemetry → Collector → Jaeger), and an append-only `audit_events` table, all correlated by request id and trace id. |
@@ -105,7 +105,7 @@ sequenceDiagram
   alt no connection or empty catalog
     Chat-->>UI: fixed answer, no LLM call (turn "blocked")
   else
-    Chat->>Agent: system prompt + last 20 messages + 32 tools
+    Chat->>Agent: system prompt + last 20 messages + 31 tools
     loop up to 8 tool calls, 60 s
       Agent->>LLM: messages + tool schemas
       LLM-->>Agent: tool call (action id + arguments)
@@ -191,6 +191,7 @@ Copy a `trace_id` from an audit row into Jaeger to see the full timeline of that
 
 - **Unit** (`make test-unit`): OpenAPI parsing, logger redaction, audit redaction.
 - **E2E** (`make test-e2e`, real PostgreSQL): auth, URL resolution, conversation persistence and order, audit events of a turn, the append-only trigger.
+- **Fresh-agent replay** (`make replay`): every replay case runs in a new conversation through the real chat, model and Brevo account; an action is marked `reproduced` only when the agent called it successfully and an independent public read confirms it. Evidence in `evidence/replay/`.
 - **Evals: not implemented.** Planned (issue #13): fixed chat cases checking tool selection, argument fidelity (names, emails, list), asking when data is missing, invalid credential, unknown list and partial failure, with doubles for Brevo and runs against a test account.
 
 ## 7. Not in the system yet

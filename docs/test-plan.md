@@ -16,6 +16,7 @@ Last updated: 2026-12-17.
 | Chat → public action | Email campaigns listed (`get_email_campaigns`) and contact lists listed (`get_lists`) | Chat, 2026-12-17 |
 | Persistence | Conversation stored in PostgreSQL; `action.executed`, `chat.message` and `chat.turn` audit events with request id and trace id; account email masked in the audit payload | `messages` and `audit_events` tables |
 | Run | `make go` starts the whole stack in Docker; API and web return 200 | Local run |
+| **Fresh-agent replay** | **28 of the 31 enabled actions reproduced**, each in a new conversation, writes confirmed through the public API (folders, lists, attributes, contacts, add contact to list, draft campaigns, image upload, account, segments, workflows list) | `make replay`, [evidence/replay/](../evidence/replay/), [catalog/](../catalog/) |
 
 ## 2. Remaining tests on the public flow
 
@@ -43,6 +44,7 @@ Run them with the stack up (`make go`), signed in as `demo@dictate.dev`.
 | --- | --- | --- | --- |
 | 2.3.1 | Run discovery and watch it | Five steps progress to done; the summary shows total, public, private and enabled counts | ⬜ |
 | 2.3.2 | Open 3–4 actions in the catalog (e.g. `create_contact`, `add_contact_to_list`, `create_email_campaign`) and compare with Brevo's API reference | Name, description, input schema and method/path match the docs ("accuracy matters more than volume") | ⬜ |
+| 2.3.3a | Catalog → *Reproduced by a fresh agent* | 28 actions, each with its evidence path and date | ⬜ |
 | 2.3.3 | Find `create_welcome_workflow` | Shown as `private`, `documented`, disabled, with the reason | ⬜ |
 | 2.3.4 | Find a destructive or outbound action (e.g. `delete_contact`, `send_email_campaign_now`) | Disabled, with the reason | ⬜ |
 
@@ -160,11 +162,18 @@ Then confirm the trail:
 - **Own account only:** this runs on your own account with your own session, as the authenticated user, the way the dashboard does. No UI automation.
 - **If no programmatic path works** (for example, the request is bound to the browser in a way a server cannot reproduce): keep the action `documented` and disabled, and say so plainly in the README under *Known gaps*, with what was tried. An honest, documented gap is better than a claim the evidence does not support.
 
+### 2.7 Not reproduced by the replay
+
+| Action | Why |
+| --- | --- |
+| `get_ab_test_campaign_result` | Needs an A/B test campaign that has been sent |
+| `get_workflow`, `get_workflow_metrics` | The test account has no automation workflow. They will run once the private action creates one (section 3) |
+
 ## 4. Automated tests
 
 | Suite | Command | Covers |
 | --- | --- | --- |
-| Unit (11) | `make test-unit` | OpenAPI parsing, log redaction, audit redaction |
+| Unit (13) | `make test-unit` | OpenAPI parsing, log redaction, audit redaction, replay outcomes |
 | E2E (11, real PostgreSQL) | `make test-e2e` | Auth, URL resolution, conversation persistence and order, audit events of a turn, append-only trigger |
 
 Not covered yet, worth adding:

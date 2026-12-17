@@ -21,7 +21,7 @@ ARGS := $(filter-out $(firstword $(MAKECMDGOALS)),$(MAKECMDGOALS))
 
 .DEFAULT_GOAL := help
 
-.PHONY: log logs-api logs-api-errors traces
+.PHONY: log logs-api logs-api-errors traces replay catalog-export
 .PHONY: help go go-local go-hard env app-logs up down restart ps logs setup dev api web \
 	db-migrate db-revert db-status db-seed db-reset db-migration db-shell \
 	test test-unit test-e2e lint typecheck build clean
@@ -103,6 +103,12 @@ api: ## Run only the API (nest start --watch)
 
 web: ## Run only the web app (next dev)
 	$(WEB) dev
+
+catalog-export: ## Copy the published catalog into catalog/brevo.catalog.json (committed with the replay evidence)
+	cp back-end/data/catalog.json catalog/brevo.catalog.json
+
+replay: ## Replay the catalog with a fresh agent per action and mark what it reproduced (ONLY=get_lists,create_list)
+	$(APP) exec api pnpm --filter back-end replay $(if $(ONLY),--only $(ONLY),)
 
 # ---------------------------------------------------------------------------- database
 

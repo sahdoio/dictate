@@ -41,6 +41,6 @@ import { JsonDiscoveryRunRepository } from './infra/persistence/json-discovery-r
     { provide: ProductHttpClient, useClass: FetchProductHttpClient },
     { provide: EvidenceStore, useClass: FsEvidenceStore },
   ],
-  exports: [CatalogRepository, ConnectionRepository, ExecuteActionUseCase],
+  exports: [CatalogRepository, ConnectionRepository, ExecuteActionUseCase, IntegrationRegistry],
 })
 export class IntegrationsModule {}

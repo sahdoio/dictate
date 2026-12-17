@@ -1,0 +1,436 @@
+{
+  "runId": "replay_7e56c6eb6df4",
+  "product": "brevo",
+  "tag": "dictate-replay-eb6df4",
+  "startedAt": "2026-12-17T19:55:01.057Z",
+  "finishedAt": "2026-12-17T19:57:12.368Z",
+  "model": "gpt-4.1-mini",
+  "totals": {
+    "cases": 32,
+    "reproduced": 27,
+    "failed": 1,
+    "skipped": 4
+  },
+  "results": [
+    {
+      "actionId": "get_account",
+      "prompt": "Show my Brevo account details.",
+      "conversationId": "conv_9db18ca9fbc0",
+      "toolCalls": [
+        {
+          "actionId": "get_account",
+          "status": "success"
+        }
+      ],
+      "durationMs": 4910,
+      "outcome": "reproduced",
+      "detail": "get_account answered"
+    },
+    {
+      "actionId": "get_folders",
+      "prompt": "List my contact folders.",
+      "conversationId": "conv_d7500a645b1d",
+      "toolCalls": [
+        {
+          "actionId": "get_folders",
+          "status": "success"
+        }
+      ],
+      "durationMs": 2858,
+      "outcome": "reproduced",
+      "detail": "get_folders succeeded."
+    },
+    {
+      "actionId": "create_folder",
+      "prompt": "Create a contact folder named \"dictate-replay-eb6df4-folder\".",
+      "conversationId": "conv_79ff1c02a3c1",
+      "toolCalls": [
+        {
+          "actionId": "create_folder",
+          "status": "success"
+        }
+      ],
+      "durationMs": 2591,
+      "outcome": "reproduced",
+      "detail": "get_folder shows name = \"dictate-replay-eb6df4-folder\""
+    },
+    {
+      "actionId": "get_folder",
+      "prompt": "Show the details of contact folder #7.",
+      "conversationId": "conv_aa290dade9ff",
+      "toolCalls": [
+        {
+          "actionId": "get_folder",
+          "status": "success"
+        }
+      ],
+      "durationMs": 3172,
+      "outcome": "reproduced",
+      "detail": "get_folder succeeded."
+    },
+    {
+      "actionId": "update_folder",
+      "prompt": "Rename contact folder #7 to \"dictate-replay-eb6df4-folder-renamed\".",
+      "conversationId": "conv_2ea6421ef57a",
+      "toolCalls": [
+        {
+          "actionId": "update_folder",
+          "status": "success"
+        }
+      ],
+      "durationMs": 3809,
+      "outcome": "reproduced",
+      "detail": "get_folder shows name = \"dictate-replay-eb6df4-folder-renamed\""
+    },
+    {
+      "actionId": "create_list",
+      "prompt": "Create a contact list named \"dictate-replay-eb6df4-list\" in contact folder #7.",
+      "conversationId": "conv_a72b7d13b751",
+      "toolCalls": [
+        {
+          "actionId": "create_list",
+          "status": "success"
+        }
+      ],
+      "durationMs": 3656,
+      "outcome": "reproduced",
+      "detail": "get_list shows name = \"dictate-replay-eb6df4-list\""
+    },
+    {
+      "actionId": "get_lists",
+      "prompt": "List my contact lists.",
+      "conversationId": "conv_1138e9d565f8",
+      "toolCalls": [
+        {
+          "actionId": "get_lists",
+          "status": "success"
+        }
+      ],
+      "durationMs": 6154,
+      "outcome": "reproduced",
+      "detail": "get_lists succeeded."
+    },
+    {
+      "actionId": "get_list",
+      "prompt": "Show the details of contact list #8.",
+      "conversationId": "conv_1c4fba123a83",
+      "toolCalls": [
+        {
+          "actionId": "get_list",
+          "status": "success"
+        }
+      ],
+      "durationMs": 4016,
+      "outcome": "reproduced",
+      "detail": "get_list succeeded."
+    },
+    {
+      "actionId": "get_folder_lists",
+      "prompt": "Which contact lists are in folder #7?",
+      "conversationId": "conv_96473d233946",
+      "toolCalls": [
+        {
+          "actionId": "get_folder_lists",
+          "status": "success"
+        }
+      ],
+      "durationMs": 2589,
+      "outcome": "reproduced",
+      "detail": "get_folder_lists succeeded."
+    },
+    {
+      "actionId": "update_list",
+      "prompt": "Rename contact list #8 to \"dictate-replay-eb6df4-list-renamed\".",
+      "conversationId": "conv_64c977349214",
+      "toolCalls": [
+        {
+          "actionId": "update_list",
+          "status": "success"
+        }
+      ],
+      "durationMs": 2617,
+      "outcome": "reproduced",
+      "detail": "get_list shows name = \"dictate-replay-eb6df4-list-renamed\""
+    },
+    {
+      "actionId": "get_attributes",
+      "prompt": "List my contact attributes.",
+      "conversationId": "conv_a77ab45d7397",
+      "toolCalls": [
+        {
+          "actionId": "get_attributes",
+          "status": "success"
+        }
+      ],
+      "durationMs": 4332,
+      "outcome": "reproduced",
+      "detail": "get_attributes succeeded."
+    },
+    {
+      "actionId": "create_attribute",
+      "prompt": "Create a contact attribute in the \"category\" attribute category, named \"DICTATE_REPLAY_EB6DF4_TIER\", with the options 1 = \"Bronze\" and 2 = \"Silver\".",
+      "conversationId": "conv_76f2a881c166",
+      "toolCalls": [
+        {
+          "actionId": "create_attribute",
+          "status": "error"
+        },
+        {
+          "actionId": "create_attribute",
+          "status": "success"
+        }
+      ],
+      "durationMs": 7733,
+      "outcome": "reproduced",
+      "detail": "get_attributes lists DICTATE_REPLAY_EB6DF4_TIER"
+    },
+    {
+      "actionId": "update_attribute",
+      "prompt": "In the category contact attribute \"DICTATE_REPLAY_EB6DF4_TIER\", keep option 1 = \"Bronze\" and rename option 2 to \"Gold\".",
+      "conversationId": "conv_8203607c80ac",
+      "toolCalls": [
+        {
+          "actionId": "update_attribute",
+          "status": "success"
+        }
+      ],
+      "durationMs": 3665,
+      "outcome": "reproduced",
+      "detail": "DICTATE_REPLAY_EB6DF4_TIER options: Bronze, Gold"
+    },
+    {
+      "actionId": "create_contact",
+      "prompt": "Create a contact with the email d***@example.com.",
+      "conversationId": "conv_88004dee8ada",
+      "toolCalls": [
+        {
+          "actionId": "create_contact",
+          "status": "success"
+        }
+      ],
+      "durationMs": 2656,
+      "outcome": "reproduced",
+      "detail": "get_contact_info found it"
+    },
+    {
+      "actionId": "get_contact_info",
+      "prompt": "Show the contact d***@example.com.",
+      "conversationId": "conv_e8f1d00f7e74",
+      "toolCalls": [
+        {
+          "actionId": "get_contact_info",
+          "status": "success"
+        }
+      ],
+      "durationMs": 3041,
+      "outcome": "reproduced",
+      "detail": "get_contact_info succeeded."
+    },
+    {
+      "actionId": "update_contact",
+      "prompt": "Set the FIRSTNAME attribute of the contact d***@example.com to \"Replay\".",
+      "conversationId": "conv_3ebe89733108",
+      "toolCalls": [
+        {
+          "actionId": "update_contact",
+          "status": "success"
+        }
+      ],
+      "durationMs": 2616,
+      "outcome": "reproduced",
+      "detail": "get_contact_info shows FIRSTNAME = \"Replay\""
+    },
+    {
+      "actionId": "add_contact_to_list",
+      "prompt": "Add the contact d***@example.com to contact list #8.",
+      "conversationId": "conv_b770ede35b6d",
+      "toolCalls": [
+        {
+          "actionId": "add_contact_to_list",
+          "status": "success"
+        }
+      ],
+      "durationMs": 2483,
+      "outcome": "reproduced",
+      "detail": "the contact is in list #8"
+    },
+    {
+      "actionId": "get_contacts_from_list",
+      "prompt": "List the contacts in contact list #8.",
+      "conversationId": "conv_19ba7ac4fbce",
+      "toolCalls": [
+        {
+          "actionId": "get_contacts_from_list",
+          "status": "success"
+        }
+      ],
+      "durationMs": 2532,
+      "outcome": "reproduced",
+      "detail": "get_contacts_from_list succeeded."
+    },
+    {
+      "actionId": "get_contacts",
+      "prompt": "List my contacts.",
+      "conversationId": "conv_7003d975f1d4",
+      "toolCalls": [
+        {
+          "actionId": "get_contacts",
+          "status": "success"
+        }
+      ],
+      "durationMs": 4553,
+      "outcome": "reproduced",
+      "detail": "get_contacts succeeded."
+    },
+    {
+      "actionId": "get_contact_stats",
+      "prompt": "Show the email campaign statistics of the contact d***@example.com.",
+      "conversationId": "conv_9bb842001653",
+      "toolCalls": [
+        {
+          "actionId": "get_contact_stats",
+          "status": "success"
+        }
+      ],
+      "durationMs": 3268,
+      "outcome": "reproduced",
+      "detail": "get_contact_stats succeeded."
+    },
+    {
+      "actionId": "get_segments",
+      "prompt": "List my contact segments.",
+      "conversationId": "conv_5b1e4365e417",
+      "toolCalls": [
+        {
+          "actionId": "get_segments",
+          "status": "success"
+        }
+      ],
+      "durationMs": 2404,
+      "outcome": "reproduced",
+      "detail": "get_segments succeeded."
+    },
+    {
+      "actionId": "create_doi_contact",
+      "outcome": "skipped",
+      "detail": "Disabled in the catalog: Sends a double opt-in confirmation email (outbound), which the MVP does not allow."
+    },
+    {
+      "actionId": "get_email_campaigns",
+      "prompt": "List my email campaigns.",
+      "conversationId": "conv_b108395a6d23",
+      "toolCalls": [
+        {
+          "actionId": "get_email_campaigns",
+          "status": "success"
+        }
+      ],
+      "durationMs": 2881,
+      "outcome": "reproduced",
+      "detail": "get_email_campaigns succeeded."
+    },
+    {
+      "actionId": "create_email_campaign",
+      "prompt": "Create a draft email campaign named \"dictate-replay-eb6df4-campaign\" with the subject \"Dictate replay\", sender name \"Dictate Replay\", sender email <accountEmail>, HTML content \"<p>Hello from the Dictate replay.</p>\" and recipients from contact list #8. Do not send or schedule it.",
+      "conversationId": "conv_ad27f1ad9551",
+      "toolCalls": [
+        {
+          "actionId": "get_lists",
+          "status": "success"
+        },
+        {
+          "actionId": "create_email_campaign",
+          "status": "success"
+        }
+      ],
+      "durationMs": 11197,
+      "outcome": "reproduced",
+      "detail": "get_email_campaign shows status = \"draft\""
+    },
+    {
+      "actionId": "get_email_campaign",
+      "prompt": "Show the details of email campaign #3.",
+      "conversationId": "conv_026ded01a738",
+      "toolCalls": [
+        {
+          "actionId": "get_email_campaign",
+          "status": "success"
+        }
+      ],
+      "durationMs": 3901,
+      "outcome": "reproduced",
+      "detail": "get_email_campaign succeeded."
+    },
+    {
+      "actionId": "update_email_campaign",
+      "prompt": "Change the subject of email campaign #3 to \"Dictate replay (updated)\". Do not send it.",
+      "conversationId": "conv_01ee7739792e",
+      "toolCalls": [
+        {
+          "actionId": "update_email_campaign",
+          "status": "success"
+        }
+      ],
+      "durationMs": 3838,
+      "outcome": "reproduced",
+      "detail": "get_email_campaign shows subject = \"Dictate replay (updated)\""
+    },
+    {
+      "actionId": "get_shared_template_url",
+      "prompt": "Get the shareable preview link of email campaign #3.",
+      "conversationId": "conv_3f12562fa1f7",
+      "toolCalls": [
+        {
+          "actionId": "get_shared_template_url",
+          "status": "success"
+        }
+      ],
+      "durationMs": 3309,
+      "outcome": "reproduced",
+      "detail": "get_shared_template_url succeeded."
+    },
+    {
+      "actionId": "get_ab_test_campaign_result",
+      "outcome": "skipped",
+      "detail": "Needs an A/B test campaign that has been sent; the replay only creates a standard draft."
+    },
+    {
+      "actionId": "upload_image_to_gallery",
+      "prompt": "Upload the image https://upload.wikimedia.org/wikipedia/commons/4/47/PNG_transparency_demonstration_1.png to my email image gallery with the name \"dictate-replay-eb6df4-image.png\" (Brevo needs the file extension in the name).",
+      "conversationId": "conv_e94e4049b78f",
+      "toolCalls": [
+        {
+          "actionId": "upload_image_to_gallery",
+          "status": "error"
+        }
+      ],
+      "durationMs": 23543,
+      "outcome": "failed",
+      "detail": "The agent did not run upload_image_to_gallery successfully (called upload_image_to_gallery:error)."
+    },
+    {
+      "actionId": "list_workflows",
+      "prompt": "List my automation workflows.",
+      "conversationId": "conv_faba6c983aa7",
+      "toolCalls": [
+        {
+          "actionId": "list_workflows",
+          "status": "success"
+        }
+      ],
+      "durationMs": 2581,
+      "outcome": "reproduced",
+      "detail": "list_workflows answered"
+    },
+    {
+      "actionId": "get_workflow",
+      "outcome": "skipped",
+      "detail": "Needs workflowId from an earlier case, which did not produce it."
+    },
+    {
+      "actionId": "get_workflow_metrics",
+      "outcome": "skipped",
+      "detail": "Needs workflowId from an earlier case, which did not produce it."
+    }
+  ]
+}

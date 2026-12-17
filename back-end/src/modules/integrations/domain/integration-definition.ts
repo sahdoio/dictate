@@ -1,5 +1,6 @@
 import type { AccountInfo } from './account-info.js';
 import type { PrivateActionDefinition } from './private-action-definition.js';
+import type { ReplayCase } from './replay-case.js';
 
 export type AuthMethod = {
   type: 'api_key' | 'oauth' | 'mcp';
@@ -7,6 +8,17 @@ export type AuthMethod = {
   implemented: boolean;
   instructions: string;
   docsUrl: string;
+};
+
+/**
+ * Hand-written input for an operation whose published schema is incomplete (for example a body
+ * that only points to schemas missing from the document). Written from the product's reference.
+ */
+export type InputOverride = {
+  input: Record<string, unknown>;
+  params: { name: string; in: 'path' | 'query' | 'body' }[];
+  /** Where the schema was taken from, shown as a source of the action. */
+  source: string;
 };
 
 export type OpenApiSource = {
@@ -32,8 +44,12 @@ export interface IntegrationDefinition {
     openapi: OpenApiSource[];
     /** Operations that must stay disabled, with the reason shown in the catalog. */
     blockedOperations?: Record<string, string>;
+    /** Inputs written by hand, by operationId, where the published schema is incomplete. */
+    inputOverrides?: Record<string, InputOverride>;
   };
   privateActions: PrivateActionDefinition[];
   /** Chat suggestions shown after connecting. */
   suggestions: string[];
+  /** Requests a fresh agent replays to prove catalog actions work end to end (`make replay`). */
+  replayCases?: ReplayCase[];
 }

@@ -22,6 +22,8 @@ const STEPS: [string, string][] = [
 ];
 
 const OUTBOUND = /(send|export|report)/i;
+/** Left in a published schema when it points to a definition the document does not contain. */
+const UNRESOLVED_SCHEMA = /"Reference to [A-Za-z0-9_]+"/;
 
 @Injectable()
 export class RunDiscoveryUseCase {
@@ -120,14 +122,31 @@ export class RunDiscoveryUseCase {
       });
 
       const blocked = integration.discovery.blockedOperations ?? {};
+      const previous = this.catalog.get(integration.id);
       const publicActions = ops.map((op) => {
-        const action = this.toAction(integration.id, op, enrichment.byId.get(op.operationId));
+        const override = integration.discovery.inputOverrides?.[op.operationId];
+        const base = this.toAction(integration.id, op, enrichment.byId.get(op.operationId));
+        const action: CatalogAction = override
+          ? {
+              ...base,
+              input: override.input,
+              transport: { ...base.transport, params: override.params },
+              sources: [...base.sources, { kind: 'docs', ref: override.source }],
+            }
+          : base;
         const reason = blocked[op.operationId];
-        return reason ? { ...action, enabled: false, disabledReason: reason } : action;
+        if (reason) return { ...action, enabled: false, disabledReason: reason };
+        // Accuracy over volume: an input the agent cannot read is not offered as a tool.
+        if (action.enabled && UNRESOLVED_SCHEMA.test(JSON.stringify(action.input))) {
+          return { ...action, enabled: false, disabledReason: 'The published input schema is incomplete (it points to definitions missing from the document).' };
+        }
+        // Keep a fresh-agent replay across re-runs while the endpoint is unchanged: its evidence still holds.
+        const prior = previous.actions.find((a) => a.id === action.id);
+        const sameEndpoint = prior?.transport.method === action.transport.method && prior?.transport.path === action.transport.path;
+        return prior?.verification.status === 'reproduced' && sameEndpoint ? { ...action, verification: prior.verification } : action;
       });
 
       const merged = await this.step(run, 'merge_private_actions', async () => {
-        const previous = this.catalog.get(integration.id);
         const privates = integration.privateActions.map((p) => {
           const prior = previous.actions.find((a) => a.id === p.action.id);
           // Keep a reproduced verification across re-runs: the evidence is still valid.
