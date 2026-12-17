@@ -2,5 +2,6 @@ packages:
   - front-end
   - back-end
 allowBuilds:
+  esbuild: false
   sharp: false
   unrs-resolver: false

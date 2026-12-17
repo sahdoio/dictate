@@ -19,11 +19,16 @@ Dictate discovers the business actions a SaaS product offers, organizes them int
 ```
 front-end/            Next.js app (connect, discovery, catalog, chat screens)
 back-end/             NestJS API
+  src/modules/<module>/
+    domain/           Entities, value types and repository contracts (no framework, no I/O)
+    application/      Use cases, plus ports/ for the external services they need
+    infra/            Adapters: http controllers, persistence, LLM, product clients
   src/modules/
-    iam/              Single demo user for the MVP (no sign-up/login yet)
-    integrations/     Product detection, connection, discovery, catalog, executor
-      brevo/          Brevo-specific client, OpenAPI source, private actions
-    ai-platform/      Chat endpoint and LangChain.js agent
+    iam/              Users, login with JWT, global auth guard
+    integrations/     Product detection, connection, discovery, catalog, action execution
+                      (Brevo lives in integrations/infra/brevo/)
+    ai-platform/      Chat use case and the LangChain.js agent runner
+  src/shared/         Cross-module pieces; infra/database holds the TypeORM data source, migrations, seeders
 docs/                 Spec, guardrails, decisions
 evidence/             Sanitized evidence for private actions (no secrets)
 .claude/skills/       Task playbooks for agents
@@ -31,19 +36,22 @@ evidence/             Sanitized evidence for private actions (no secrets)
 
 ## Backend architecture
 
-- Layered per module: `controllers` → `use-cases` → `services` / `repositories`. Use cases orchestrate a flow; services wrap external systems.
-- Every catalog action has a Zod input schema. The executor validates arguments with Zod **before** calling the product API, and validates the response shape where documented.
+- Each module is split into `domain`, `application` and `infra`. Dependencies point inward: use cases depend on abstract repositories and ports, and each module file binds them to infra adapters (`{ provide: Port, useClass: Adapter }`).
+- The catalog model is a Zod schema (`integrations/domain/catalog-action.ts`); every published catalog is validated against it.
+- Each action carries a JSON Schema for its input, derived from the product's OpenAPI document (or written by hand for private actions). The executor validates arguments against it with Ajv **before** calling the product API.
 - Agent tools are generated from the catalog, never hand-written per action.
 - The LLM provider and model are configured server-side via env vars (`LLM_PROVIDER`, `LLM_MODEL`).
 
 ## Commands
 
 ```bash
-pnpm install          # from the repo root
-pnpm dev              # runs front-end and back-end together
-pnpm --filter back-end test
-pnpm --filter front-end lint
+make go               # .env, PostgreSQL (Docker), deps, migrations, seed, API + web
+make test             # unit + e2e (e2e uses the real PostgreSQL)
+make lint
+make db-migration create_x   # then register the class in back-end/src/shared/infra/database/data-source.ts
 ```
+
+See SETUP.md for every target. Configuration lives in the root `.env` only.
 
 ## Definition of done for any change
 

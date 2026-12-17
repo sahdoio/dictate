@@ -22,7 +22,7 @@ The MVP is also the foundation of **Dictate**, a product where a merchant descri
 - Execution through Brevo's official MCP server.
 - Voice input and transcription.
 - Sending campaigns (with explicit approval).
-- Sign-up / login (the MVP runs with a single demo user).
+- Sign-up and password reset (login exists; a seeder creates the default user).
 - Eval suite and external tracing.
 - Local / alternative models (Ollama, OpenRouter).
 
@@ -98,30 +98,28 @@ type CatalogAction = {
 };
 ```
 
-Initial actions:
+Action IDs are derived deterministically from the OpenAPI `operationId` (e.g. `contacts_addContactToList` → `add_contact_to_list`), so they are stable across discovery runs. The LLM adds the business name, description, category and effect.
 
-| ID | Classification |
-| --- | --- |
-| `get_account` | public |
-| `find_contact` | public |
-| `create_contact` | public |
-| `list_lists` | public |
-| `create_list` | public |
-| `add_contact_to_list` | public |
-| `list_list_contacts` | public |
-| `create_campaign_draft` | public |
-| `list_campaigns` | public |
-| `list_workflows` | public |
-| `create_welcome_workflow` | private |
+Initial scope (Brevo): every operation tagged Contacts, Email Campaigns and Automation, plus `get_account` and `get_senders` (47 operations). Key actions for the demos:
+
+| ID | Classification | Enabled |
+| --- | --- | --- |
+| `get_account`, `get_senders` | public | yes |
+| `get_contact_info`, `create_contact`, `update_contact` | public | yes |
+| `get_lists`, `create_list`, `add_contact_to_list`, `get_contacts_from_list` | public | yes |
+| `get_email_campaigns`, `create_email_campaign` (draft), `update_email_campaign` | public | yes |
+| `list_workflows`, `get_workflow` | public | yes |
+| `create_welcome_workflow` | private | after capture |
+| Deletes, sends, exports, status changes, imports | public | no (MVP guardrail) |
 
 ## Architecture
 
 - `front-end/`: Next.js (App Router). Screens: Chat, Connect, Discovery, Catalog.
 - `back-end/`: NestJS, layered per module.
-  - `iam`: single demo user for the MVP.
+  - `iam`: users stored with TypeORM, login with JWT, global auth guard. A seeder creates the default user.
   - `integrations`: product detection by domain, connection validation, discovery runs, catalog store, executor.
   - `ai-platform`: chat endpoint and the LangChain.js agent. Tools are built from the enabled catalog actions.
-- Persistence: SQLite (or JSON files) for connections, discovery runs and the catalog. Credentials are encrypted at rest.
+- Persistence: TypeORM + PostgreSQL (Docker) for users (migrations + seeders). Connections, discovery runs, conversations and the catalog use JSON files in `back-end/data/` for now. Credentials are encrypted at rest.
 - LLM: configurable via env (`LLM_PROVIDER`, `LLM_MODEL`), OpenAI by default, native tool calling.
 
 ## Adding another product

@@ -1,0 +1,168 @@
+import { Injectable } from '@nestjs/common';
+import { Ajv, type ValidateFunction } from 'ajv';
+import addFormatsModule from 'ajv-formats';
+import { log } from '../../../shared/infra/logging/logger.js';
+import type { CatalogAction } from '../domain/catalog-action.js';
+import { CatalogRepository } from '../domain/catalog.repository.js';
+import { ConnectionRepository } from '../domain/connection.js';
+import type { IndependentCheck } from '../domain/integration.js';
+import { IntegrationRegistry } from '../domain/integration-registry.js';
+import { EvidenceStore } from './ports/evidence-store.port.js';
+import { ProductHttpClient, ProductUnreachableError } from './ports/product-http-client.port.js';
+
+export type ExecutionErrorCode =
+  | 'unknown_action'
+  | 'action_disabled'
+  | 'invalid_arguments'
+  | 'not_connected'
+  | 'private_access_missing'
+  | 'invalid_credential'
+  | 'not_found'
+  | 'validation_error'
+  | 'rate_limited'
+  | 'upstream_error'
+  | 'network_error';
+
+export type ExecutionResult =
+  | { ok: true; actionId: string; status: number; data: unknown; verification?: { ok: boolean; detail: string } }
+  | { ok: false; actionId: string; code: ExecutionErrorCode; message: string; status?: number };
+
+const STATUS_ERRORS: Record<number, [ExecutionErrorCode, string]> = {
+  400: ['validation_error', 'The product rejected the request'],
+  401: ['invalid_credential', 'The connected credential was rejected. Reconnect the product'],
+  403: ['invalid_credential', 'The connected credential is not allowed to do this'],
+  404: ['not_found', 'The requested resource does not exist'],
+  429: ['rate_limited', 'The product is rate limiting requests. Try again shortly'],
+};
+
+const addFormats = (addFormatsModule as unknown as { default?: typeof addFormatsModule }).default ?? addFormatsModule;
+
+/**
+ * Executes one catalog action for a user: validates the arguments against the action's schema,
+ * injects the user's credential, sends the request and maps product errors. Private actions are then
+ * confirmed through an independent public read, and the evidence is recorded.
+ */
+@Injectable()
+export class ExecuteActionUseCase {
+  private readonly ajv = new Ajv({ allErrors: true, strict: false, coerceTypes: true });
+  private readonly validators = new Map<string, ValidateFunction>();
+
+  constructor(
+    private readonly catalog: CatalogRepository,
+    private readonly connections: ConnectionRepository,
+    private readonly registry: IntegrationRegistry,
+    private readonly http: ProductHttpClient,
+    private readonly evidence: EvidenceStore,
+  ) {
+    (addFormats as unknown as (a: Ajv) => void)(this.ajv);
+  }
+
+  async execute(userId: string, actionId: string, rawArgs: unknown, runId?: string): Promise<ExecutionResult> {
+    const action = this.catalog.find(actionId);
+    if (!action) return { ok: false, actionId, code: 'unknown_action', message: `Action "${actionId}" is not in the catalog.` };
+    if (!action.enabled) return { ok: false, actionId, code: 'action_disabled', message: action.disabledReason ?? 'This action is disabled.' };
+
+    const args = (rawArgs && typeof rawArgs === 'object' ? { ...(rawArgs as object) } : {}) as Record<string, unknown>;
+    const validate = this.validator(action);
+    if (!validate(args)) {
+      const details = validate.errors?.map((e) => `${e.instancePath || '(root)'} ${e.message}`).join('; ');
+      return { ok: false, actionId, code: 'invalid_arguments', message: `Invalid arguments: ${details}` };
+    }
+
+    const creds = this.connections.credentials(userId);
+    const connection = this.connections.find(userId);
+    if (!creds || !connection) return { ok: false, actionId, code: 'not_connected', message: 'No product is connected. Connect Brevo first.' };
+
+    const integration = this.registry.get(connection.integrationId);
+    const headers: Record<string, string> = { accept: 'application/json' };
+    const privateDef = integration.privateActions.find((p) => p.action.id === action.id);
+
+    if (action.auth.type === 'session') {
+      if (!creds.privateCredential || !privateDef) {
+        return {
+          ok: false,
+          actionId,
+          code: 'private_access_missing',
+          message: 'Private actions need the optional private-access credential (Connect → Private actions access).',
+        };
+      }
+      headers[privateDef.credentialHeader] = `${privateDef.credentialPrefix ?? ''}${creds.privateCredential}`;
+    } else {
+      headers[integration.apiKeyHeader] = creds.apiKey;
+    }
+
+    const result = await this.send(action, args, headers);
+    log(result.ok ? 'info' : 'warn', 'action.executed', { runId, actionId, ok: result.ok, status: result.status, code: result.ok ? undefined : result.code });
+
+    if (result.ok && privateDef?.check) {
+      result.verification = await this.verifyIndependently(userId, action, privateDef.check, result.data, runId);
+    }
+    return result;
+  }
+
+  private validator(action: CatalogAction): ValidateFunction {
+    const key = `${action.id}:${JSON.stringify(action.input).length}`;
+    let v = this.validators.get(key);
+    if (!v) {
+      v = this.ajv.compile(action.input);
+      this.validators.set(key, v);
+    }
+    return v;
+  }
+
+  /** Maps flat agent arguments back to path, query and body, then sends the request. */
+  private async send(action: CatalogAction, args: Record<string, unknown>, headers: Record<string, string>): Promise<ExecutionResult> {
+    const { transport } = action;
+    const actionId = action.id;
+    let path = transport.path;
+    const query = new URLSearchParams();
+    const body: Record<string, unknown> = { ...transport.bodyDefaults };
+    const onlyRawBody = transport.params.some((p) => p.name === 'body' && p.in === 'body') && !transport.params.some((p) => p.in === 'body' && p.name !== 'body');
+    let rawBody: unknown;
+
+    for (const p of transport.params) {
+      const value = args[p.name];
+      if (value === undefined) continue;
+      if (p.in === 'path') path = path.replace(`{${p.name}}`, encodeURIComponent(String(value as string | number)));
+      else if (p.in === 'query') query.set(p.name, Array.isArray(value) ? value.join(',') : String(value as string | number));
+      else if (onlyRawBody) rawBody = value;
+      else body[p.name] = value;
+    }
+
+    const hasBody = !['GET', 'DELETE'].includes(transport.method);
+    try {
+      const res = await this.http.send({
+        method: transport.method,
+        url: `${transport.baseUrl}${path}${query.size ? `?${query}` : ''}`,
+        headers,
+        body: hasBody ? (rawBody ?? body) : undefined,
+      });
+      if (res.ok) return { ok: true, actionId, status: res.status, data: res.data };
+
+      const upstream = (res.data as { message?: string } | null)?.message ?? (typeof res.data === 'string' ? res.data.slice(0, 200) : undefined);
+      const [code, message] = STATUS_ERRORS[res.status] ?? ['upstream_error', `The product returned an error (${res.status})`];
+      return { ok: false, actionId, code, status: res.status, message: upstream ? `${message}: ${upstream}` : message };
+    } catch (err) {
+      if (err instanceof ProductUnreachableError) {
+        return { ok: false, actionId, code: 'network_error', message: `Could not reach the product API: ${err.message}` };
+      }
+      throw err;
+    }
+  }
+
+  private async verifyIndependently(userId: string, action: CatalogAction, check: IndependentCheck, response: unknown, runId?: string) {
+    const readArgs = check.buildReadArgs(response);
+    if (!readArgs) return { ok: false, detail: 'The private action did not return an ID to verify.' };
+
+    const read = await this.execute(userId, check.readActionId, readArgs, runId);
+    const verdict = read.ok ? check.assert(read.data) : { ok: false, detail: `Public read failed: ${read.message}` };
+    const verifiedAt = new Date().toISOString();
+    const evidence = this.evidence.record(action.id, { runId, actionId: action.id, readActionId: check.readActionId, readArgs, verdict, verifiedAt });
+
+    if (verdict.ok) {
+      this.catalog.updateVerification(action.id, { ...action.verification, status: 'reproduced', verifiedAt, evidence, note: verdict.detail });
+    }
+    log('info', 'action.verified', { runId, actionId: action.id, ok: verdict.ok });
+    return verdict;
+  }
+}
