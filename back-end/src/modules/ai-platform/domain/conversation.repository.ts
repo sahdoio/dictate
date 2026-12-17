@@ -1,8 +1,9 @@
 import type { ChatMessage, Conversation } from './conversation.entity.js';
 
 export abstract class ConversationRepository {
-  abstract create(userId: string): Conversation;
-  /** Throws when the conversation does not exist or belongs to another user. */
-  abstract get(userId: string, id: string): Conversation;
-  abstract append(userId: string, id: string, ...messages: ChatMessage[]): Conversation;
+  abstract create(userId: string): Promise<Conversation>;
+  /** The conversation with its messages in order, or null when it does not exist or belongs to another user. */
+  abstract findById(userId: string, id: string): Promise<Conversation | null>;
+  /** Stores the messages in order, in one transaction, and returns them with their ids. */
+  abstract append(conversationId: string, messages: ChatMessage[]): Promise<ChatMessage[]>;
 }

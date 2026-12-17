@@ -110,6 +110,10 @@ type CatalogAction = {
 - `GET /chat/conversations/:id` → `{ "id", "messages": Message[] }`
 - `POST /chat/conversations/:id/messages` body `{ "message": "..." }` → `{ "message": Message }` (the assistant reply)
 
+### Audit
+
+- `GET /audit/events?conversationId=conv_abc&limit=50` → `{ "events": AuditEvent[] }`, newest first, only the signed-in user's events (limit up to 200). Payloads are redacted. See [architecture.md](architecture.md#5-observability).
+
 ```ts
 type Message = {
   role: "user" | "assistant";

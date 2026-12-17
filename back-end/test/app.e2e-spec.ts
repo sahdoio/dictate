@@ -17,6 +17,7 @@ rmSync('data-test', { recursive: true, force: true });
 const { AppModule } = await import('./../src/app.module.js');
 const { createDataSource } = await import('./../src/shared/infra/database/data-source.js');
 const { seedDefaultUser } = await import('./../src/shared/infra/database/seeds/default-user.seed.js');
+const { requestIdMiddleware } = await import('./../src/shared/infra/logging/request-context.js');
 
 describe('Dictate API (e2e)', () => {
   let app: INestApplication<App>;
@@ -29,6 +30,7 @@ describe('Dictate API (e2e)', () => {
     await reset.destroy();
     const moduleFixture: TestingModule = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleFixture.createNestApplication();
+    app.use(requestIdMiddleware); // as in main.ts
     app.setGlobalPrefix('api');
     await app.init(); // runs migrations
     const ds = createDataSource();
@@ -70,4 +72,56 @@ describe('Dictate API (e2e)', () => {
       .set('Authorization', `Bearer ${token}`)
       .expect(200)
       .expect((res) => expect(res.body.integration.id).toBe('brevo')));
+
+  describe('conversations and audit trail (PostgreSQL)', () => {
+    let conversationId: string;
+    const auth = () => ({ Authorization: `Bearer ${token}` });
+
+    it('creates a conversation', async () => {
+      const res = await request(app.getHttpServer()).post('/api/chat/conversations').set(auth()).expect(201);
+      conversationId = res.body.id;
+      expect(conversationId).toMatch(/^conv_/);
+    });
+
+    it('stores a turn without a connection (no LLM call) and reads it back in order', async () => {
+      const sent = await request(app.getHttpServer())
+        .post(`/api/chat/conversations/${conversationId}/messages`)
+        .set(auth())
+        .send({ message: 'Create a contact for eduardo@example.com' })
+        .expect(200);
+      expect(sent.body.message.role).toBe('assistant');
+      expect(sent.body.message.id).toMatch(/^msg_/);
+
+      const res = await request(app.getHttpServer()).get(`/api/chat/conversations/${conversationId}`).set(auth()).expect(200);
+      expect(res.body.messages.map((m: { role: string }) => m.role)).toEqual(['user', 'assistant']);
+      expect(res.body.messages[0].content).toBe('Create a contact for eduardo@example.com');
+    });
+
+    it('returns 404 for an unknown conversation', () =>
+      request(app.getHttpServer()).get('/api/chat/conversations/conv_missing').set(auth()).expect(404));
+
+    it('records the turn in the audit trail', async () => {
+      const res = await request(app.getHttpServer())
+        .get(`/api/audit/events?conversationId=${conversationId}`)
+        .set(auth())
+        .expect(200);
+      const types = res.body.events.map((e: { type: string; status: string }) => `${e.type}:${e.status}`).sort();
+      expect(types).toEqual(['chat.message:success', 'chat.message:success', 'chat.turn:blocked']);
+      const turn = res.body.events.find((e: { type: string }) => e.type === 'chat.turn');
+      expect(turn.payload.reason).toBe('not_connected');
+      expect(turn.requestId).toBeTruthy();
+    });
+
+    it('rejects UPDATE, DELETE and TRUNCATE on audit_events', async () => {
+      const ds = createDataSource();
+      await ds.initialize();
+      try {
+        await expect(ds.query(`UPDATE audit_events SET status = 'success'`)).rejects.toThrow(/append-only/);
+        await expect(ds.query(`DELETE FROM audit_events`)).rejects.toThrow(/append-only/);
+        await expect(ds.query(`TRUNCATE audit_events`)).rejects.toThrow(/append-only/);
+      } finally {
+        await ds.destroy();
+      }
+    });
+  });
 });

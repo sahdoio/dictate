@@ -8,6 +8,7 @@ Dictate identifies a SaaS product from its URL, connects to your account, discov
 
 ## Docs
 
+- [Architecture: agent, tools, discovery, persistence, observability](docs/architecture.md)
 - [Product spec](docs/spec.md)
 - [Guardrails](docs/guardrails.md)
 - [Authentication and the default user](docs/authentication.md)
