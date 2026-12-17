@@ -32,7 +32,8 @@ evidence/             Sanitized evidence for private actions (no secrets)
 ## Backend architecture
 
 - Layered per module: `controllers` → `use-cases` → `services` / `repositories`. Use cases orchestrate a flow; services wrap external systems.
-- Every catalog action has a Zod input schema. The executor validates arguments with Zod **before** calling the product API, and validates the response shape where documented.
+- The catalog model is a Zod schema (`catalog.schema.ts`); every published catalog is validated against it.
+- Each action carries a JSON Schema for its input, derived from the product's OpenAPI document (or written by hand for private actions). The executor validates arguments against it with Ajv **before** calling the product API.
 - Agent tools are generated from the catalog, never hand-written per action.
 - The LLM provider and model are configured server-side via env vars (`LLM_PROVIDER`, `LLM_MODEL`).
 

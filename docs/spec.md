@@ -98,21 +98,19 @@ type CatalogAction = {
 };
 ```
 
-Initial actions:
+Action IDs are derived deterministically from the OpenAPI `operationId` (e.g. `contacts_addContactToList` → `add_contact_to_list`), so they are stable across discovery runs. The LLM adds the business name, description, category and effect.
 
-| ID | Classification |
-| --- | --- |
-| `get_account` | public |
-| `find_contact` | public |
-| `create_contact` | public |
-| `list_lists` | public |
-| `create_list` | public |
-| `add_contact_to_list` | public |
-| `list_list_contacts` | public |
-| `create_campaign_draft` | public |
-| `list_campaigns` | public |
-| `list_workflows` | public |
-| `create_welcome_workflow` | private |
+Initial scope (Brevo): every operation tagged Contacts, Email Campaigns and Automation, plus `get_account` and `get_senders` (47 operations). Key actions for the demos:
+
+| ID | Classification | Enabled |
+| --- | --- | --- |
+| `get_account`, `get_senders` | public | yes |
+| `get_contact_info`, `create_contact`, `update_contact` | public | yes |
+| `get_lists`, `create_list`, `add_contact_to_list`, `get_contacts_from_list` | public | yes |
+| `get_email_campaigns`, `create_email_campaign` (draft), `update_email_campaign` | public | yes |
+| `list_workflows`, `get_workflow` | public | yes |
+| `create_welcome_workflow` | private | after capture |
+| Deletes, sends, exports, status changes, imports | public | no (MVP guardrail) |
 
 ## Architecture
 

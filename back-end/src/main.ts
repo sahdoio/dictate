@@ -1,10 +1,14 @@
+import 'dotenv/config';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
+import { env } from './config/env.js';
 
 async function bootstrap() {
+  const config = env(); // fail fast on invalid configuration
   const app = await NestFactory.create(AppModule);
-  app.enableCors({ origin: process.env.FRONTEND_ORIGIN ?? 'http://localhost:3000' });
+  app.enableCors({ origin: config.FRONTEND_ORIGIN });
   app.setGlobalPrefix('api');
-  await app.listen(process.env.PORT ?? 3001);
+  await app.listen(config.PORT);
+  console.log(`Dictate API listening on http://localhost:${config.PORT}/api`);
 }
 await bootstrap();
