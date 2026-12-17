@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { newId } from '../../../shared/domain/ids.js';
+import { AuditTrail } from '../../audit/application/audit-trail.js';
 import { log } from '../../../shared/infra/logging/logger.js';
 import { withSpan } from '../../../shared/infra/telemetry/spans.js';
 import type { CatalogAction } from '../domain/catalog-action.entity.js';
@@ -31,6 +32,7 @@ export class RunDiscoveryUseCase {
     private readonly runs: DiscoveryRunRepository,
     private readonly specs: ApiSpecFetcher,
     private readonly enricher: ActionEnricher,
+    private readonly audit: AuditTrail,
   ) {}
 
   start(userId: string): DiscoveryRun {
@@ -154,6 +156,15 @@ export class RunDiscoveryUseCase {
     run.finishedAt = new Date().toISOString();
     this.save(run);
     log('info', 'discovery.finished', { runId: run.id, status: run.status });
+    await this.audit.record({
+      userId: run.userId,
+      type: 'discovery.finished',
+      status: run.status === 'succeeded' ? 'success' : 'error',
+      runId: run.id,
+      durationMs: Date.parse(run.finishedAt) - Date.parse(run.startedAt),
+      payload: { integrationId: run.integrationId, summary: run.summary },
+      error: run.error ?? undefined,
+    });
   }
 
   private toAction(product: string, op: ExtractedOperation, enrichment: Enrichment | undefined): CatalogAction {

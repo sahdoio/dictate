@@ -1,3 +1,4 @@
+import { AuditModule } from '../audit/audit.module.js';
 import { Module } from '@nestjs/common';
 import { ConnectionUseCases } from './application/connection.use-cases.js';
 import { ExecuteActionUseCase } from './application/execute-action.use-case.js';
@@ -23,6 +24,7 @@ import { JsonConnectionRepository } from './infra/persistence/json-connection.re
 import { JsonDiscoveryRunRepository } from './infra/persistence/json-discovery-run.repository.js';
 
 @Module({
+  imports: [AuditModule],
   controllers: [ConnectionController, DiscoveryController, CatalogController],
   providers: [
     // application

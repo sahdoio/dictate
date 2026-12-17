@@ -7,6 +7,8 @@ export type ToolCallRecord = {
 };
 
 export type ChatMessage = {
+  /** Set by the repository when the message is stored. */
+  id?: string;
   role: 'user' | 'assistant';
   content: string;
   toolCalls?: ToolCallRecord[];

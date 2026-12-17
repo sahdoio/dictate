@@ -29,7 +29,7 @@ All configurable via env, with these defaults:
 
 ## Tool execution
 
-- Every tool call is validated against the action's Zod input schema before execution. Invalid arguments are returned to the agent as a structured error, not thrown.
+- Every tool call is validated with Ajv against the action's JSON Schema input before execution. Invalid arguments are returned to the agent as a structured error, not thrown.
 - The executor only runs actions that exist in the catalog **and** are enabled for the active connection.
 - Destructive or outbound actions (delete anything, send a campaign) are **not** exposed in the MVP.
 - Multi-step requests report every step's outcome; a failure after a partial success says which steps completed.

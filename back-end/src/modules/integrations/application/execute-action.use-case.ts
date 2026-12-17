@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Ajv, type ValidateFunction } from 'ajv';
 import addFormatsModule from 'ajv-formats';
 import { SpanStatusCode, trace } from '@opentelemetry/api';
+import { AuditTrail } from '../../audit/application/audit-trail.js';
 import { log } from '../../../shared/infra/logging/logger.js';
 import { withSpan } from '../../../shared/infra/telemetry/spans.js';
 import type { CatalogAction } from '../domain/catalog-action.entity.js';
@@ -24,6 +25,9 @@ export type ExecutionErrorCode =
   | 'rate_limited'
   | 'upstream_error'
   | 'network_error';
+
+/** Where the execution comes from, for traces and the audit trail. */
+export type ExecutionContext = { runId?: string; conversationId?: string };
 
 export type ExecutionResult =
   | { ok: true; actionId: string; status: number; data: unknown; verification?: { ok: boolean; detail: string } }
@@ -55,14 +59,30 @@ export class ExecuteActionUseCase {
     private readonly registry: IntegrationRegistry,
     private readonly http: ProductHttpClient,
     private readonly evidence: EvidenceStore,
+    private readonly audit: AuditTrail,
   ) {
     (addFormats as unknown as (a: Ajv) => void)(this.ajv);
   }
 
   /** One span per action: outcome and error code are attributes; the product HTTP call nests under it. */
-  execute(userId: string, actionId: string, rawArgs: unknown, runId?: string): Promise<ExecutionResult> {
+  execute(userId: string, actionId: string, rawArgs: unknown, context: ExecutionContext = {}): Promise<ExecutionResult> {
+    const { runId } = context;
     return withSpan(`action ${actionId}`, { 'dictate.action.id': actionId, ...(runId ? { 'dictate.run_id': runId } : {}) }, async (span) => {
-      const result = await this.executeAction(userId, actionId, rawArgs, runId);
+      const startedAt = Date.now();
+      const result = await this.executeAction(userId, actionId, rawArgs, context);
+      await this.audit.record({
+        userId,
+        type: 'action.executed',
+        status: result.ok ? 'success' : 'error',
+        conversationId: context.conversationId,
+        runId,
+        actionId,
+        durationMs: Date.now() - startedAt,
+        payload: result.ok
+          ? { input: rawArgs ?? {}, httpStatus: result.status, output: result.data ?? null }
+          : { input: rawArgs ?? {}, httpStatus: result.status ?? null, code: result.code },
+        error: result.ok ? undefined : result.message,
+      });
       span.setAttribute('dictate.action.outcome', result.ok ? 'success' : 'error');
       if (!result.ok) {
         span.setAttribute('dictate.action.error_code', result.code);
@@ -73,7 +93,8 @@ export class ExecuteActionUseCase {
     });
   }
 
-  private async executeAction(userId: string, actionId: string, rawArgs: unknown, runId?: string): Promise<ExecutionResult> {
+  private async executeAction(userId: string, actionId: string, rawArgs: unknown, context: ExecutionContext): Promise<ExecutionResult> {
+    const { runId } = context;
     const action = this.catalog.find(actionId);
     if (!action) return { ok: false, actionId, code: 'unknown_action', message: `Action "${actionId}" is not in the catalog.` };
     trace.getActiveSpan()?.setAttributes({ 'dictate.action.classification': action.classification, 'dictate.action.verification': action.verification.status, 'http.request.method': action.transport.method });
@@ -112,7 +133,7 @@ export class ExecuteActionUseCase {
     log(result.ok ? 'info' : 'warn', 'action.executed', { runId, actionId, ok: result.ok, status: result.status, code: result.ok ? undefined : result.code });
 
     if (result.ok && privateDef?.check) {
-      result.verification = await this.verifyIndependently(userId, action, privateDef.check, result.data, runId);
+      result.verification = await this.verifyIndependently(userId, action, privateDef.check, result.data, context);
     }
     return result;
   }
@@ -167,11 +188,12 @@ export class ExecuteActionUseCase {
     }
   }
 
-  private async verifyIndependently(userId: string, action: CatalogAction, check: IndependentCheck, response: unknown, runId?: string) {
+  private async verifyIndependently(userId: string, action: CatalogAction, check: IndependentCheck, response: unknown, context: ExecutionContext) {
+    const { runId } = context;
     const readArgs = check.buildReadArgs(response);
     if (!readArgs) return { ok: false, detail: 'The private action did not return an ID to verify.' };
 
-    const read = await this.execute(userId, check.readActionId, readArgs, runId);
+    const read = await this.execute(userId, check.readActionId, readArgs, context);
     const verdict = read.ok ? check.assert(read.data) : { ok: false, detail: `Public read failed: ${read.message}` };
     const verifiedAt = new Date().toISOString();
     const evidence = this.evidence.record(action.id, { runId, actionId: action.id, readActionId: check.readActionId, readArgs, verdict, verifiedAt });
@@ -180,6 +202,15 @@ export class ExecuteActionUseCase {
       this.catalog.updateVerification(action.id, { ...action.verification, status: 'reproduced', verifiedAt, evidence, note: verdict.detail });
     }
     log('info', 'action.verified', { runId, actionId: action.id, ok: verdict.ok });
+    await this.audit.record({
+      userId,
+      type: 'action.verified',
+      status: verdict.ok ? 'success' : 'error',
+      conversationId: context.conversationId,
+      runId,
+      actionId: action.id,
+      payload: { readActionId: check.readActionId, readArgs, detail: verdict.detail, evidence },
+    });
     return verdict;
   }
 }
