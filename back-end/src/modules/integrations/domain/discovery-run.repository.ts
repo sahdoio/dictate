@@ -1,4 +1,4 @@
-import type { DiscoveryRun } from './discovery-run.entity.js';
+import type { DiscoveryRun } from './discovery-run.entity';
 
 export abstract class DiscoveryRunRepository {
   abstract save(run: DiscoveryRun): void;

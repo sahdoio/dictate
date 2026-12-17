@@ -1,4 +1,4 @@
-import type { AccountInfo } from './account-info.js';
+import type { AccountInfo } from './account-info';
 
 export type Connection = {
   userId: string;

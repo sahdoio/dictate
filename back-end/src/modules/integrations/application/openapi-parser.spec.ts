@@ -1,4 +1,4 @@
-import { extractOperations, stableActionId } from './openapi-parser.js';
+import { extractOperations, stableActionId } from './openapi-parser';
 
 const doc = {
   openapi: '3.1.0',

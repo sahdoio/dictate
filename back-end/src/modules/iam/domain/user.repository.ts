@@ -1,4 +1,4 @@
-import type { User } from './user.entity.js';
+import type { User } from './user.entity';
 
 export abstract class UserRepository {
   abstract findByEmail(email: string): Promise<User | null>;

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CatalogActionSchema } from './catalog-action.entity.js';
+import { CatalogActionSchema } from './catalog-action.entity';
 
 export const CatalogSchema = z.object({
   product: z.string(),

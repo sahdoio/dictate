@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { LoggerModule } from 'nestjs-pino';
-import { rootLogger } from './logger.js';
+import { rootLogger } from './logger';
 
 type Req = IncomingMessage & { id?: string };
 

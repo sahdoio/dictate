@@ -1,4 +1,4 @@
-import type { AuditEvent, NewAuditEvent } from './audit-event.entity.js';
+import type { AuditEvent, NewAuditEvent } from './audit-event.entity';
 
 export type AuditQuery = { userId: string; conversationId?: string; limit: number };
 

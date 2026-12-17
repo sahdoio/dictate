@@ -1,4 +1,4 @@
-import type { PrivateActionDefinition } from '#modules/integrations/domain/private-action-definition.js';
+import type { PrivateActionDefinition } from '#modules/integrations/domain/private-action-definition';
 
 /**
  * Private actions: operations available to an authenticated Brevo user in the dashboard

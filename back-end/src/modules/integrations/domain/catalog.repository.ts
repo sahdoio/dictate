@@ -1,5 +1,5 @@
-import type { CatalogAction } from './catalog-action.entity.js';
-import type { Catalog } from './catalog.entity.js';
+import type { CatalogAction } from './catalog-action.entity';
+import type { Catalog } from './catalog.entity';
 
 export abstract class CatalogRepository {
   abstract get(product?: string): Catalog;

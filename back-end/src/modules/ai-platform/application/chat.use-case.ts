@@ -1,17 +1,17 @@
 import { BadRequestException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
-import { env } from '#config/env.js';
-import { LlmNotConfiguredError } from '#shared/domain/errors.js';
-import { newId } from '#shared/domain/ids.js';
+import { env } from '#config/env';
+import { LlmNotConfiguredError } from '#shared/domain/errors';
+import { newId } from '#shared/domain/ids';
 import { trace } from '@opentelemetry/api';
-import { log } from '#shared/infra/logging/logger.js';
-import { withSpan } from '#shared/infra/telemetry/spans.js';
-import { AuditTrail } from '#modules/audit/application/audit-trail.js';
-import { ExecuteActionUseCase } from '#modules/integrations/application/execute-action.use-case.js';
-import { CatalogRepository } from '#modules/integrations/domain/catalog.repository.js';
-import { ConnectionRepository } from '#modules/integrations/domain/connection.repository.js';
-import { ConversationRepository } from '#modules/ai-platform/domain/conversation.repository.js';
-import { type ChatMessage, type ToolCallRecord } from '#modules/ai-platform/domain/conversation.entity.js';
-import { AgentRunner } from './ports/agent-runner.port.js';
+import { log } from '#shared/infra/logging/logger';
+import { withSpan } from '#shared/infra/telemetry/spans';
+import { AuditTrail } from '#modules/audit/application/audit-trail';
+import { ExecuteActionUseCase } from '#modules/integrations/application/execute-action.use-case';
+import { CatalogRepository } from '#modules/integrations/domain/catalog.repository';
+import { ConnectionRepository } from '#modules/integrations/domain/connection.repository';
+import { ConversationRepository } from '#modules/ai-platform/domain/conversation.repository';
+import { type ChatMessage, type ToolCallRecord } from '#modules/ai-platform/domain/conversation.entity';
+import { AgentRunner } from './ports/agent-runner.port';
 
 const SYSTEM_PROMPT = `You are Dictate, an assistant that operates the user's connected marketing product ({product}) by calling tools.
 Every tool is an action from Dictate's discovered catalog. Today is {today}.

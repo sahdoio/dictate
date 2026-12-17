@@ -1,4 +1,4 @@
-import type { ChatMessage, Conversation } from './conversation.entity.js';
+import type { ChatMessage, Conversation } from './conversation.entity';
 
 export abstract class ConversationRepository {
   abstract create(userId: string): Promise<Conversation>;

@@ -1,7 +1,8 @@
+import type { StructuredToolInterface } from '@langchain/core/tools';
 import { tool } from 'langchain';
-import type { CatalogAction } from '#modules/integrations/domain/catalog-action.entity.js';
-import type { ExecutionResult } from '#modules/integrations/application/execute-action.use-case.js';
-import type { ToolCallRecord } from '#modules/ai-platform/domain/conversation.entity.js';
+import type { CatalogAction } from '#modules/integrations/domain/catalog-action.entity';
+import type { ExecutionResult } from '#modules/integrations/application/execute-action.use-case';
+import type { ToolCallRecord } from '#modules/ai-platform/domain/conversation.entity';
 
 const MAX_RESULT_CHARS = 6_000;
 
@@ -24,7 +25,12 @@ export function summarize(action: CatalogAction, result: ExecutionResult): strin
  * Builds one LangChain tool per enabled catalog action. Tools are generated, never hand-written:
  * a new action in the catalog becomes a new tool automatically.
  */
-export function buildCatalogTools(actions: CatalogAction[], execute: Execute, record: (r: ToolCallRecord) => void, maxCalls: number) {
+export function buildCatalogTools(
+  actions: CatalogAction[],
+  execute: Execute,
+  record: (r: ToolCallRecord) => void,
+  maxCalls: number,
+): StructuredToolInterface[] {
   let calls = 0;
   return actions
     .filter((a) => a.enabled)

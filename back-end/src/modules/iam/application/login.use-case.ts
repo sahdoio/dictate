@@ -1,10 +1,10 @@
 import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
-import { log } from '#shared/infra/logging/logger.js';
-import { UserRepository } from '#modules/iam/domain/user.repository.js';
-import { type AuthUser } from './dto/auth-user.dto.js';
-import { type User } from '#modules/iam/domain/user.entity.js';
-import { AccessTokenIssuer } from './ports/access-token-issuer.port.js';
-import { PasswordHasher } from './ports/password-hasher.port.js';
+import { log } from '#shared/infra/logging/logger';
+import { UserRepository } from '#modules/iam/domain/user.repository';
+import { type AuthUser } from './dto/auth-user.dto';
+import { type User } from '#modules/iam/domain/user.entity';
+import { AccessTokenIssuer } from './ports/access-token-issuer.port';
+import { PasswordHasher } from './ports/password-hasher.port';
 
 const toView = (user: User): AuthUser => ({ id: user.id, email: user.email, name: user.name });
 

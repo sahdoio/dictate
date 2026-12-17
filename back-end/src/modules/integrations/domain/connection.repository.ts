@@ -1,5 +1,5 @@
-import type { AccountInfo } from './account-info.js';
-import type { Connection, ConnectionCredentials } from './connection.entity.js';
+import type { AccountInfo } from './account-info';
+import type { Connection, ConnectionCredentials } from './connection.entity';
 
 /** One product connection per user. Implementations must store credentials encrypted. */
 export abstract class ConnectionRepository {

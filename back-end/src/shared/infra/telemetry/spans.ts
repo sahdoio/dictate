@@ -1,7 +1,7 @@
-import { SpanStatusCode, trace, type Attributes, type Span } from '@opentelemetry/api';
+import { SpanStatusCode, trace, type Attributes, type Span, type Tracer } from '@opentelemetry/api';
 
 /** The API's tracer. Spans are no-ops when tracing is disabled. */
-export const tracer = trace.getTracer('dictate-api');
+export const tracer: Tracer = trace.getTracer('dictate-api');
 
 /**
  * Runs fn inside a new active span: child spans (LLM calls, product HTTP calls, SQL) nest under it.

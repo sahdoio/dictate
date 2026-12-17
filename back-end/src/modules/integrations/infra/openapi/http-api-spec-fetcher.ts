@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ApiSpecFetcher } from '#modules/integrations/application/ports/api-spec-fetcher.port.js';
+import { ApiSpecFetcher } from '#modules/integrations/application/ports/api-spec-fetcher.port';
 
 @Injectable()
 export class HttpApiSpecFetcher extends ApiSpecFetcher {

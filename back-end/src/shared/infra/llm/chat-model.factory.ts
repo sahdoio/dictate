@@ -1,11 +1,11 @@
 import { ChatOpenAI } from '@langchain/openai';
-import { env } from '#config/env.js';
-import { LlmNotConfiguredError } from '#shared/domain/errors.js';
+import { env } from '#config/env';
+import { LlmNotConfiguredError } from '#shared/domain/errors';
 
 export { LlmNotConfiguredError };
 
 /** Server-side model factory. The provider and model come from env, never from the client. */
-export function createChatModel(opts: { temperature?: number; maxTokens?: number } = {}) {
+export function createChatModel(opts: { temperature?: number; maxTokens?: number } = {}): ChatOpenAI {
   const e = env();
   if (e.LLM_PROVIDER === 'openai') {
     if (!e.OPENAI_API_KEY) throw new LlmNotConfiguredError();

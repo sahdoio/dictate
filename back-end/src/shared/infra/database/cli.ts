@@ -1,9 +1,9 @@
 import 'reflect-metadata';
-import '#config/load-env.js';
+import '#config/load-env';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createDataSource } from './data-source.js';
-import { seedDefaultUser } from './seeds/default-user.seed.js';
+import { createDataSource } from './data-source';
+import { seedDefaultUser } from './seeds/default-user.seed';
 
 /**
  * Database commands (also exposed as make targets):
@@ -21,7 +21,7 @@ if (command === 'migration') {
   if (!arg) throw new Error('Usage: db:migration <name>, e.g. db:migration create_campaigns');
   const ts = Date.now();
   const className = arg.replace(/(^|[_-])(\w)/g, (_, __, c: string) => c.toUpperCase()) + ts;
-  const file = join(import.meta.dirname, 'migrations', `${ts}-${arg}.ts`);
+  const file = join(__dirname, 'migrations', `${ts}-${arg}.ts`);
   writeFileSync(
     file,
     `import type { MigrationInterface, QueryRunner } from 'typeorm';
@@ -43,39 +43,43 @@ export class ${className} implements MigrationInterface {
   process.exit(0);
 }
 
-const ds = createDataSource();
-await ds.initialize();
-try {
-  switch (command) {
-    case 'reset':
-      await ds.dropDatabase();
-      console.log('Dropped every table.');
-    // falls through
-    case 'setup':
-    case 'migrate': {
-      const ran = await ds.runMigrations();
-      console.log(ran.length ? `Ran ${ran.length} migration(s): ${ran.map((m) => m.name).join(', ')}` : 'No pending migrations.');
-      if (command === 'migrate') break;
+async function main() {
+  const ds = createDataSource();
+  await ds.initialize();
+  try {
+    switch (command) {
+      case 'reset':
+        await ds.dropDatabase();
+        console.log('Dropped every table.');
+      // falls through
+      case 'setup':
+      case 'migrate': {
+        const ran = await ds.runMigrations();
+        console.log(ran.length ? `Ran ${ran.length} migration(s): ${ran.map((m) => m.name).join(', ')}` : 'No pending migrations.');
+        if (command === 'migrate') break;
+      }
+      // falls through
+      case 'seed': {
+        const { created, email } = await seedDefaultUser(ds);
+        console.log(created ? `Created default user ${email}.` : `Default user ${email} already exists.`);
+        break;
+      }
+      case 'revert':
+        await ds.undoLastMigration();
+        console.log('Reverted the last migration.');
+        break;
+      case 'status': {
+        const executed = new Set((await ds.query(`SELECT name FROM "migrations"`).catch(() => [])).map((r: { name: string }) => r.name));
+        for (const m of ds.migrations) console.log(`${executed.has(m.name!) ? '[x]' : '[ ]'} ${m.name}`);
+        break;
+      }
+      default:
+        console.error('Usage: db:migrate | db:revert | db:status | db:seed | db:reset | db:setup | db:migration <name>');
+        process.exitCode = 1;
     }
-    // falls through
-    case 'seed': {
-      const { created, email } = await seedDefaultUser(ds);
-      console.log(created ? `Created default user ${email}.` : `Default user ${email} already exists.`);
-      break;
-    }
-    case 'revert':
-      await ds.undoLastMigration();
-      console.log('Reverted the last migration.');
-      break;
-    case 'status': {
-      const executed = new Set((await ds.query(`SELECT name FROM "migrations"`).catch(() => [])).map((r: { name: string }) => r.name));
-      for (const m of ds.migrations) console.log(`${executed.has(m.name!) ? '[x]' : '[ ]'} ${m.name}`);
-      break;
-    }
-    default:
-      console.error('Usage: db:migrate | db:revert | db:status | db:seed | db:reset | db:setup | db:migration <name>');
-      process.exitCode = 1;
+  } finally {
+    await ds.destroy();
   }
-} finally {
-  await ds.destroy();
 }
+
+void main();

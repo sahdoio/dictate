@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { SecretBox } from '#shared/infra/crypto.js';
-import { JsonStore } from '#shared/infra/persistence/json-store.js';
-import { env } from '#config/env.js';
-import { ConnectionRepository } from '#modules/integrations/domain/connection.repository.js';
-import { type Connection } from '#modules/integrations/domain/connection.entity.js';
-import type { AccountInfo } from '#modules/integrations/domain/account-info.js';
+import { SecretBox } from '#shared/infra/crypto';
+import { JsonStore } from '#shared/infra/persistence/json-store';
+import { env } from '#config/env';
+import { ConnectionRepository } from '#modules/integrations/domain/connection.repository';
+import { type Connection } from '#modules/integrations/domain/connection.entity';
+import type { AccountInfo } from '#modules/integrations/domain/account-info';
 
 type StoredConnection = {
   userId: string;

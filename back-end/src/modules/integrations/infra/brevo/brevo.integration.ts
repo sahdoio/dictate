@@ -1,7 +1,7 @@
-import { InvalidCredentialError } from '#modules/integrations/domain/errors.js';
-import type { AccountInfo } from '#modules/integrations/domain/account-info.js';
-import type { IntegrationDefinition } from '#modules/integrations/domain/integration-definition.js';
-import { brevoPrivateActions } from './brevo.private-actions.js';
+import { InvalidCredentialError } from '#modules/integrations/domain/errors';
+import type { AccountInfo } from '#modules/integrations/domain/account-info';
+import type { IntegrationDefinition } from '#modules/integrations/domain/integration-definition';
+import { brevoPrivateActions } from './brevo.private-actions';
 
 const API_BASE_URL = 'https://api.brevo.com/v3';
 const OPENAPI_BASE = 'https://developers.brevo.com/openapi';

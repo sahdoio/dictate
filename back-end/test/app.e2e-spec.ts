@@ -2,22 +2,14 @@ import { rmSync } from 'node:fs';
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { App } from 'supertest/types.js';
+import { App } from 'supertest/types';
 
-await import('#config/load-env.js');
-// The e2e suite runs against the real PostgreSQL from docker compose, in its own database.
-process.env.DATABASE_URL = process.env.TEST_DATABASE_URL ?? 'postgresql://dictate:dictate@localhost:5442/dictate_test';
-process.env.CREDENTIALS_SECRET ||= 'test-secret-test-secret';
-process.env.JWT_SECRET ||= 'test-jwt-secret-test-jwt-secret';
-process.env.SEED_USER_EMAIL = 'demo@dictate.dev';
-process.env.SEED_USER_PASSWORD = 'dictate-demo-2026';
-process.env.DATA_DIR = 'data-test';
-rmSync('data-test', { recursive: true, force: true });
+import { AppModule } from '#src/app.module';
+import { createDataSource } from '#shared/infra/database/data-source';
+import { seedDefaultUser } from '#shared/infra/database/seeds/default-user.seed';
+import { requestIdMiddleware } from '#shared/infra/logging/request-context';
 
-const { AppModule } = await import('#src/app.module.js');
-const { createDataSource } = await import('#shared/infra/database/data-source.js');
-const { seedDefaultUser } = await import('#shared/infra/database/seeds/default-user.seed.js');
-const { requestIdMiddleware } = await import('#shared/infra/logging/request-context.js');
+// Environment for this suite: test/e2e.setup.ts.
 
 describe('Dictate API (e2e)', () => {
   let app: INestApplication<App>;

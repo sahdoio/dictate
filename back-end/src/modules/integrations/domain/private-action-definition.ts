@@ -1,4 +1,4 @@
-import type { CatalogAction } from './catalog-action.entity.js';
+import type { CatalogAction } from './catalog-action.entity';
 
 /** Post-execution check that confirms a private action through a public read. */
 export type IndependentCheck = {

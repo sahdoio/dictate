@@ -1,4 +1,4 @@
-import { redact, redactString } from './redact.js';
+import { redact, redactString } from './redact';
 
 describe('audit redaction', () => {
   it('removes values under secret-looking keys, at any depth', () => {

@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { JsonStore } from '#shared/infra/persistence/json-store.js';
-import { CatalogSchema, type Catalog } from '#modules/integrations/domain/catalog.entity.js';
-import { type CatalogAction } from '#modules/integrations/domain/catalog-action.entity.js';
-import { CatalogRepository } from '#modules/integrations/domain/catalog.repository.js';
+import { JsonStore } from '#shared/infra/persistence/json-store';
+import { CatalogSchema, type Catalog } from '#modules/integrations/domain/catalog.entity';
+import { type CatalogAction } from '#modules/integrations/domain/catalog-action.entity';
+import { CatalogRepository } from '#modules/integrations/domain/catalog.repository';
 
 @Injectable()
 export class JsonCatalogRepository extends CatalogRepository {

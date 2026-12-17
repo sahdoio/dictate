@@ -1,7 +1,7 @@
 import { Injectable, UnauthorizedException, type CanActivate, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
-import { IS_PUBLIC, type AuthUser } from './auth.decorators.js';
+import { IS_PUBLIC, type AuthUser } from './auth.decorators';
 
 /** Global guard: every route needs a valid Bearer token unless it is marked @Public(). */
 @Injectable()

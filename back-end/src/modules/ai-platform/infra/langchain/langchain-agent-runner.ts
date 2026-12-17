@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { createAgent } from 'langchain';
-import { createChatModel } from '#shared/infra/llm/chat-model.factory.js';
-import { AgentRunner, type AgentRunInput } from '#modules/ai-platform/application/ports/agent-runner.port.js';
-import { buildCatalogTools } from './catalog-tools.js';
-import { OtelCallbackHandler } from './otel-callback-handler.js';
+import { createChatModel } from '#shared/infra/llm/chat-model.factory';
+import { AgentRunner, type AgentRunInput } from '#modules/ai-platform/application/ports/agent-runner.port';
+import { buildCatalogTools } from './catalog-tools';
+import { OtelCallbackHandler } from './otel-callback-handler';
 
 /** AgentRunner backed by a LangChain.js agent with native tool calling. */
 @Injectable()

@@ -1,5 +1,5 @@
 import { Controller, Get, Header } from '@nestjs/common';
-import { CatalogRepository } from '#modules/integrations/domain/catalog.repository.js';
+import { CatalogRepository } from '#modules/integrations/domain/catalog.repository';
 
 @Controller('catalog')
 export class CatalogController {

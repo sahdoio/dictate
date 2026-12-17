@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import type { Repository } from 'typeorm';
-import { UserRepository } from '#modules/iam/domain/user.repository.js';
-import { type User } from '#modules/iam/domain/user.entity.js';
-import { UserOrmEntity } from './user.orm-entity.js';
+import { UserRepository } from '#modules/iam/domain/user.repository';
+import { type User } from '#modules/iam/domain/user.entity';
+import { UserOrmEntity } from './user.orm-entity';
 
 @Injectable()
 export class TypeOrmUserRepository extends UserRepository {

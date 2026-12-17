@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { env } from '#config/env.js';
-import { EvidenceStore } from '#modules/integrations/application/ports/evidence-store.port.js';
+import { env } from '#config/env';
+import { EvidenceStore } from '#modules/integrations/application/ports/evidence-store.port';
 
 /** Writes evidence JSON files into the repository's evidence/ folder (EVIDENCE_DIR). */
 @Injectable()

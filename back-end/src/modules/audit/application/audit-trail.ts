@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { log } from '#shared/infra/logging/logger.js';
-import type { AuditEvent, NewAuditEvent } from '#modules/audit/domain/audit-event.entity.js';
-import { AuditLogRepository } from '#modules/audit/domain/audit-log.repository.js';
-import { redact, redactString } from './redact.js';
+import { log } from '#shared/infra/logging/logger';
+import type { AuditEvent, NewAuditEvent } from '#modules/audit/domain/audit-event.entity';
+import { AuditLogRepository } from '#modules/audit/domain/audit-log.repository';
+import { redact, redactString } from './redact';
 
 const MAX_LIST = 200;
 

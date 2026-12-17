@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Post, Query } from '@nestjs/common';
-import { CurrentUserId } from '#modules/iam/infra/http/auth.decorators.js';
-import { IntegrationRegistry } from '#modules/integrations/domain/integration-registry.js';
-import { ConnectionUseCases } from '#modules/integrations/application/connection.use-cases.js';
+import { CurrentUserId } from '#modules/iam/infra/http/auth.decorators';
+import { IntegrationRegistry } from '#modules/integrations/domain/integration-registry';
+import { ConnectionUseCases } from '#modules/integrations/application/connection.use-cases';
 
 @Controller()
 export class ConnectionController {

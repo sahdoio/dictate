@@ -1,5 +1,5 @@
-import type { AccountInfo } from './account-info.js';
-import type { PrivateActionDefinition } from './private-action-definition.js';
+import type { AccountInfo } from './account-info';
+import type { PrivateActionDefinition } from './private-action-definition';
 
 export type AuthMethod = {
   type: 'api_key' | 'oauth' | 'mcp';

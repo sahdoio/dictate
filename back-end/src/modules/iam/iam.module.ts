@@ -2,17 +2,17 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { env } from '#config/env.js';
-import { LoginUseCase } from './application/login.use-case.js';
-import { AccessTokenIssuer } from './application/ports/access-token-issuer.port.js';
-import { PasswordHasher } from './application/ports/password-hasher.port.js';
-import { UserRepository } from './domain/user.repository.js';
-import { AuthController } from './infra/http/auth.controller.js';
-import { AuthGuard } from './infra/http/auth.guard.js';
-import { TypeOrmUserRepository } from './infra/persistence/typeorm-user.repository.js';
-import { UserOrmEntity } from './infra/persistence/user.orm-entity.js';
-import { JwtAccessTokenIssuer } from './infra/security/jwt-access-token-issuer.js';
-import { ScryptPasswordHasher } from './infra/security/scrypt-password-hasher.js';
+import { env } from '#config/env';
+import { LoginUseCase } from './application/login.use-case';
+import { AccessTokenIssuer } from './application/ports/access-token-issuer.port';
+import { PasswordHasher } from './application/ports/password-hasher.port';
+import { UserRepository } from './domain/user.repository';
+import { AuthController } from './infra/http/auth.controller';
+import { AuthGuard } from './infra/http/auth.guard';
+import { TypeOrmUserRepository } from './infra/persistence/typeorm-user.repository';
+import { UserOrmEntity } from './infra/persistence/user.orm-entity';
+import { JwtAccessTokenIssuer } from './infra/security/jwt-access-token-issuer';
+import { ScryptPasswordHasher } from './infra/security/scrypt-password-hasher';
 
 @Module({
   imports: [
