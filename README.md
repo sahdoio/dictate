@@ -11,6 +11,7 @@ Dictate identifies a SaaS product from its URL, connects to your account, discov
 - [Product spec](docs/spec.md)
 - [Guardrails](docs/guardrails.md)
 - [Authentication and the default user](docs/authentication.md)
+- [Connect Brevo (create the API key and connect it)](docs/connect-brevo.md)
 - [HTTP API](docs/api.md)
 - [Agent instructions](AGENTS.md)
 
@@ -37,7 +38,7 @@ Then:
 
 1. Put your OpenAI key in `.env` (`OPENAI_API_KEY=sk-...`).
 2. Sign in with the default local user: **`demo@dictate.dev`** / **`dictate-demo-2026`** ([docs/authentication.md](docs/authentication.md)).
-3. Open **Connect**, enter `https://app.brevo.com` and paste a Brevo API key.
+3. Open **Connect**, enter `https://app.brevo.com` and paste a Brevo API key. How to create the key and which permissions it needs: [docs/connect-brevo.md](docs/connect-brevo.md).
 4. Open **Discovery**, run it, then browse the **Catalog**.
 5. In **Chat**, try: *"Create a contact for Eduardo (eduardo@example.com) and add him to the Newsletter list."*
 
