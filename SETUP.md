@@ -138,7 +138,7 @@ Prompts, completions, credentials and personal data are not recorded. Jaeger kee
 
 ## Troubleshooting
 
-- **Port already in use:** another project holds one of `:3000`, `:4001`, `:5442`, `:4319` or `:16687`. Set the matching variable in `.env` (`WEB_PORT`, `PORT`, `POSTGRES_PORT`, `OTEL_COLLECTOR_PORT`, `JAEGER_UI_PORT`) and run `make go` again; the URLs follow. If your `.env` was created before ports were derived, comment out the URL lines it still sets (see `.env.example`).
+- **Port already in use:** another project holds one of `:3000`, `:4001`, `:5442`, `:4319` or `:16687`. Set the matching variable in `.env` (`WEB_PORT`, `PORT`, `POSTGRES_PORT`, `OTEL_COLLECTOR_PORT`, `JAEGER_UI_PORT`) and run `make go` again; the URLs follow. If your `.env` was created before ports were derived, it may still set those URLs with the old ports. `make go` warns about each one (for example *.env sets FRONTEND_ORIGIN to another localhost port than WEB_PORT=3030*). Comment that line out.
 - **`429 You have no credits remaining` in the chat:** the OpenAI account needs credits (Settings → Billing).
 - **`Your session expired`:** sign in again; tokens last 12 hours (`JWT_EXPIRES_IN_SECONDS`).
 - **Start over:** `make go-hard`.
