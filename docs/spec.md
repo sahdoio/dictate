@@ -56,8 +56,8 @@ Demo request: *"Create a contact for Eduardo (eduardo@example.com) and add him t
 
 Dictate demo request: *"I have 40 pairs of sneakers sitting in stock. I want to offer 20% off until Sunday."*
 
-1. The agent summarizes the offer, asks for missing facts (product link, target list), drafts subject, body and call to action.
-2. The user adjusts the text in the chat, picks a list, and the agent saves the campaign as a **draft**. Nothing is sent.
+1. The agent summarizes the offer, computes the end date and price, asks for missing facts (product link, target list), takes the sender from the account, and shows the draft (subject, preview text, body, call to action) as an email preview card.
+2. The user asks for changes or approves the card, and the agent saves the campaign as a **draft**. Nothing is sent.
 
 ### 4. Private action from a fresh chat
 
@@ -70,6 +70,8 @@ Acceptance (all three in the same run):
 - **C. Independent verification.** The backend reads `GET /v3/automation/workflows` (public API) and confirms the new workflow ID exists in the connected account and is inactive. The ID and status are stored as evidence and the action is marked `reproduced`.
 
 Fallback: if the programmatic path cannot be reproduced, the action stays in the catalog as `observed` with its evidence, and the gap is documented in the README.
+
+**Outcome (fallback applied).** A is met: the endpoint was captured (`evidence/create_welcome_workflow/capture.md`). For B, a fresh chat calls the action through the back-end, but Brevo answers HTTP 403 to the dashboard login used outside the browser it came from, so C is not reached. Dictate does not try to get around this protection. The agent explains the refusal and does not retry, and the action stays `observed`. The next step is to run private actions inside the user's own browser session (see the README, Private action).
 
 ## Catalog model
 
@@ -118,8 +120,8 @@ Initial scope (Brevo): every operation tagged Contacts, Email Campaigns and Auto
 - `back-end/`: NestJS, layered per module.
   - `iam`: users stored with TypeORM, login with JWT, global auth guard. A seeder creates the default user.
   - `integrations`: product detection by domain, connection validation, discovery runs, catalog store, executor.
-  - `ai-platform`: chat endpoint and the LangChain.js agent. Tools are built from the enabled catalog actions.
-- Persistence: TypeORM + PostgreSQL (Docker) for users (migrations + seeders). Connections, discovery runs, conversations and the catalog use JSON files in `back-end/data/` for now. Credentials are encrypted at rest.
+  - `ai-platform`: chat endpoints (streamed) and two LangChain.js agents declared as data. The campaign strategist talks to the user and delegates product actions to the product operator, whose tools are built from the enabled catalog actions. See `docs/agents.md`.
+- Persistence: TypeORM + PostgreSQL (Docker) for users, conversations, messages and an append-only audit trail (migrations + seeders). Connections, discovery runs and the catalog use JSON files in `back-end/data/`. Credentials are encrypted at rest.
 - LLM: configurable via env (`LLM_PROVIDER`, `LLM_MODEL`), OpenAI by default, native tool calling.
 
 ## Adding another product
