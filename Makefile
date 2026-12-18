@@ -16,6 +16,18 @@ APP := $(DC) --profile app
 API := pnpm --filter back-end
 WEB := pnpm --filter front-end
 
+# Test and quality targets run inside the API container when it is up (`make go`): the host
+# needs no Node.js. Without it (`make go-local`) they use the host's pnpm.
+IN_DOCKER := $(shell docker ps -q --filter name=^dictate-api$$ 2>/dev/null)
+ifneq ($(IN_DOCKER),)
+CHECK_PNPM := $(APP) exec api pnpm
+# Inside the network PostgreSQL is `postgres:5432`, not the host port in .env.
+DOCKER_TEST_DATABASE_URL := postgresql://$(or $(POSTGRES_USER),dictate):$(or $(POSTGRES_PASSWORD),dictate)@postgres:5432/dictate_test
+else
+CHECK_PNPM := pnpm
+endif
+CHECK_API := $(CHECK_PNPM) --filter back-end
+
 # Positional arguments: `make db-migration create_campaigns`
 ARGS := $(filter-out $(firstword $(MAKECMDGOALS)),$(MAKECMDGOALS))
 
@@ -138,19 +150,19 @@ db-shell: ## Open psql on the development database
 test: test-unit test-e2e ## Run every test (the e2e suite uses the real PostgreSQL)
 
 test-unit: ## Run the API unit tests
-	$(API) test
+	$(CHECK_API) test
 
 test-e2e: up ## Run the API e2e tests against PostgreSQL (database dictate_test)
-	$(API) test:e2e
+	$(if $(IN_DOCKER),$(APP) exec -e TEST_DATABASE_URL=$(DOCKER_TEST_DATABASE_URL) api pnpm --filter back-end,$(API)) test:e2e
 
 evals: ## Run the agent evals: real model, Brevo double (ONLY=offer_to_draft REPEAT=3)
-	EVAL_ONLY=$(ONLY) EVAL_REPEAT=$(or $(REPEAT),3) $(API) evals
+	$(if $(IN_DOCKER),$(APP) exec -e EVAL_ONLY=$(ONLY) -e EVAL_REPEAT=$(or $(REPEAT),3) api pnpm --filter back-end,EVAL_ONLY=$(ONLY) EVAL_REPEAT=$(or $(REPEAT),3) $(API)) evals
 
 lint: ## Lint every workspace
-	pnpm lint
+	$(CHECK_PNPM) lint
 
 typecheck: ## Type check the API
-	$(API) typecheck
+	$(CHECK_API) typecheck
 
 build: ## Production build of both apps
 	pnpm build
