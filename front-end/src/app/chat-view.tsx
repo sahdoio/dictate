@@ -1,27 +1,45 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useConnection } from "@/components/connection-context";
+import { useConversations } from "@/components/conversations-context";
 import { ErrorNotice, Spinner } from "@/components/ui";
 import { api, ApiError, errorMessage, type Message, type ToolCall } from "@/lib/api";
 
-const STORAGE_KEY = "dictate.conversationId";
-
+/** The chat is the whole app: "/" is a new chat, "/?c=<id>" reopens one from the sidebar history. */
 export function ChatView() {
   const { connection, loading: connectionLoading, error: connectionError } = useConnection();
-  const [conversationId, setConversationId] = useState<string | null>(null);
+  const { refresh: refreshHistory } = useConversations();
+  const urlId = useSearchParams().get("c");
+  const [conversationId, setConversationId] = useState<string | null>(urlId);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
-  const [loadingHistory, setLoadingHistory] = useState(true);
+  const [loadingHistory, setLoadingHistory] = useState(urlId !== null);
   const [error, setError] = useState<string | null>(null);
   const [atBottom, setAtBottom] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const stickToBottom = useRef(true);
+
+  // The sidebar changed the URL (New chat or a past chat): show that conversation instead.
+  // Compare with the last URL seen, not the current chat: the URL of a chat this view just
+  // created catches up later, and that update must not clear its messages.
+  const [seenUrlId, setSeenUrlId] = useState(urlId);
+  if (urlId !== seenUrlId) {
+    setSeenUrlId(urlId);
+    if (urlId !== conversationId) {
+      setConversationId(urlId);
+      setMessages([]);
+      setError(null);
+      setDraft("");
+      setLoadingHistory(urlId !== null);
+    }
+  }
 
   const scrollToBottom = useCallback((behavior: ScrollBehavior = "auto") => {
     const el = scrollRef.current;
@@ -45,29 +63,18 @@ export function ChatView() {
     el.style.height = `${el.scrollHeight}px`;
   }, [draft]);
 
-  // Restore the last conversation from localStorage.
+  // Load the messages of the conversation in the URL.
   useEffect(() => {
-    const storedId = window.localStorage.getItem(STORAGE_KEY);
-    if (!storedId) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setLoadingHistory(false);
-      return;
-    }
+    if (!loadingHistory || !conversationId) return;
     let cancelled = false;
-    setConversationId(storedId);
     api
-      .getConversation(storedId)
+      .getConversation(conversationId)
       .then((conversation) => {
         if (!cancelled) setMessages(conversation.messages ?? []);
       })
       .catch((err) => {
         if (cancelled) return;
-        if (err instanceof ApiError && err.status === 404) {
-          window.localStorage.removeItem(STORAGE_KEY);
-          setConversationId(null);
-        } else {
-          setError(errorMessage(err));
-        }
+        setError(err instanceof ApiError && err.status === 404 ? "This conversation no longer exists." : errorMessage(err));
       })
       .finally(() => {
         if (!cancelled) setLoadingHistory(false);
@@ -75,7 +82,7 @@ export function ChatView() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [conversationId, loadingHistory]);
 
   useEffect(() => {
     if (stickToBottom.current) scrollToBottom(loadingHistory ? "auto" : "smooth");
@@ -83,20 +90,11 @@ export function ChatView() {
 
   const createConversation = useCallback(async (): Promise<string> => {
     const { id } = await api.createConversation();
-    window.localStorage.setItem(STORAGE_KEY, id);
+    // Set the id before the URL, so the URL change it causes is recognised as this chat.
     setConversationId(id);
+    window.history.replaceState(null, "", `/?c=${encodeURIComponent(id)}`);
     return id;
   }, []);
-
-  const startNewChat = useCallback(async () => {
-    setError(null);
-    setMessages([]);
-    try {
-      await createConversation();
-    } catch (err) {
-      setError(errorMessage(err));
-    }
-  }, [createConversation]);
 
   const send = useCallback(
     async (text: string) => {
@@ -116,6 +114,7 @@ export function ChatView() {
         const id = conversationId ?? (await createConversation());
         const { message } = await api.sendMessage(id, content);
         setMessages((current) => [...current, message]);
+        void refreshHistory();
       } catch (err) {
         setError(errorMessage(err));
       } finally {
@@ -123,7 +122,7 @@ export function ChatView() {
         inputRef.current?.focus();
       }
     },
-    [conversationId, createConversation, sending],
+    [conversationId, createConversation, refreshHistory, sending],
   );
 
   const onSubmit = (event: FormEvent) => {
@@ -140,6 +139,69 @@ export function ChatView() {
 
   const notConnected = connection?.status === "missing";
   const suggestions = connection?.status === "connected" ? (connection.suggestions ?? []) : [];
+  const productName = connection?.integrationId ? capitalize(connection.integrationId) : "your product";
+  const isEmpty = !loadingHistory && messages.length === 0 && !sending;
+
+  const notices = (
+    <>
+      {notConnected && (
+        <SystemNotice>
+          No product is connected yet.{" "}
+          <Link href="/connect" className="font-medium underline">
+            Connect a product
+          </Link>{" "}
+          to let the agent run actions.
+        </SystemNotice>
+      )}
+      {connectionError && !connection && !connectionLoading && <ErrorNotice>{connectionError}</ErrorNotice>}
+      {error && <div className="my-1 self-center rounded-lg bg-red-50 px-3 py-1.5 text-xs text-red-700 shadow-sm">{error}</div>}
+    </>
+  );
+
+  const composer = (
+    <Composer
+      inputRef={inputRef}
+      draft={draft}
+      setDraft={setDraft}
+      sending={sending}
+      onSubmit={onSubmit}
+      onKeyDown={onKeyDown}
+      placeholder={isEmpty ? `Ask Dictate to do something in ${productName}` : "Message"}
+    />
+  );
+
+  // A new chat: the question and the composer sit in the middle of the screen.
+  if (isEmpty) {
+    return (
+      <div className="chat-wallpaper flex h-full min-h-0 flex-col items-center justify-center bg-[#f4f3f8] px-4">
+        <div className="flex w-full max-w-2xl flex-col gap-4">
+          <h1 className="text-center text-2xl font-semibold text-zinc-900 sm:text-3xl">
+            What should we do in {productName}?
+          </h1>
+          <div className="flex flex-col">{notices}</div>
+          {composer}
+          {suggestions.length > 0 && (
+            <div className="flex flex-wrap justify-center gap-2">
+              {suggestions.map((suggestion) => (
+                <button
+                  key={suggestion}
+                  type="button"
+                  onClick={() => void send(suggestion)}
+                  disabled={sending}
+                  className="rounded-full bg-white px-3.5 py-1.5 text-xs text-zinc-700 shadow-sm transition-colors hover:bg-violet-50 hover:text-violet-800 disabled:opacity-50"
+                >
+                  {suggestion}
+                </button>
+              ))}
+            </div>
+          )}
+          <p className="text-center text-xs text-zinc-500">
+            The agent picks actions from your catalog and reports each step. Campaigns are only saved as drafts.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-[#f4f3f8]">
@@ -153,41 +215,17 @@ export function ChatView() {
             {sending ? "working on it…" : "runs actions from your catalog"}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => void startNewChat()}
-          disabled={sending}
-          title="New chat"
-          aria-label="New chat"
-          className="flex h-9 items-center gap-1.5 rounded-full px-3 text-sm text-zinc-600 transition-colors hover:bg-zinc-100 disabled:opacity-50"
-        >
-          <PencilIcon />
-          <span className="hidden sm:inline">New chat</span>
-        </button>
       </header>
 
       <div className="relative min-h-0 flex-1">
         <div ref={scrollRef} onScroll={onScroll} className="chat-wallpaper h-full overflow-y-auto overscroll-contain">
           <div className="mx-auto flex max-w-3xl flex-col gap-1.5 px-3 py-4 sm:px-6">
-            {notConnected && (
-              <SystemNotice>
-                No product is connected yet.{" "}
-                <Link href="/connect" className="font-medium underline">
-                  Connect a product
-                </Link>{" "}
-                to let the agent run actions.
-              </SystemNotice>
-            )}
-            {connectionError && !connection && !connectionLoading && <ErrorNotice>{connectionError}</ErrorNotice>}
-
             {loadingHistory ? (
               <SystemNotice>
                 <span className="inline-flex items-center gap-2">
                   <Spinner className="h-3 w-3" /> Loading conversation…
                 </span>
               </SystemNotice>
-            ) : messages.length === 0 ? (
-              <EmptyState />
             ) : (
               messages.map((message, index) => (
                 <MessageBubble
@@ -199,9 +237,7 @@ export function ChatView() {
             )}
 
             {sending && <TypingBubble />}
-            {error && (
-              <div className="my-1 self-center rounded-lg bg-red-50 px-3 py-1.5 text-xs text-red-700 shadow-sm">{error}</div>
-            )}
+            {notices}
           </div>
         </div>
 
@@ -218,62 +254,61 @@ export function ChatView() {
       </div>
 
       <div className="shrink-0 bg-[#f0f2f5] px-3 pb-3 pt-2 sm:px-6">
-        <div className="mx-auto max-w-3xl">
-          {suggestions.length > 0 && messages.length === 0 && (
-            <div className="-mx-1 mb-2 flex gap-2 overflow-x-auto px-1 pb-1">
-              {suggestions.map((suggestion) => (
-                <button
-                  key={suggestion}
-                  type="button"
-                  onClick={() => void send(suggestion)}
-                  disabled={sending}
-                  className="shrink-0 rounded-full bg-white px-3.5 py-1.5 text-xs text-zinc-700 shadow-sm transition-colors hover:bg-violet-50 hover:text-violet-800 disabled:opacity-50"
-                >
-                  {suggestion}
-                </button>
-              ))}
-            </div>
-          )}
-          <form onSubmit={onSubmit} className="flex items-end gap-2">
-            <div className="flex min-h-[44px] flex-1 items-center rounded-3xl bg-white px-4 shadow-sm">
-              <textarea
-                ref={inputRef}
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                onKeyDown={onKeyDown}
-                rows={1}
-                placeholder="Message"
-                aria-label="Message"
-                className="max-h-36 w-full resize-none bg-transparent py-2.5 text-[15px] leading-6 text-zinc-900 placeholder:text-zinc-400 focus:outline-none"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={sending || !draft.trim()}
-              aria-label="Send"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-fuchsia-500 text-white shadow-sm transition hover:opacity-90 disabled:from-zinc-300 disabled:to-zinc-300"
-            >
-              <SendIcon />
-            </button>
-          </form>
-          <p className="mt-1.5 hidden text-center text-[11px] text-zinc-400 sm:block">
-            Enter to send · Shift+Enter for a new line
-          </p>
-        </div>
+        <div className="mx-auto max-w-3xl">{composer}</div>
       </div>
     </div>
   );
 }
 
-function EmptyState() {
+function Composer({
+  inputRef,
+  draft,
+  setDraft,
+  sending,
+  onSubmit,
+  onKeyDown,
+  placeholder,
+}: {
+  inputRef: RefObject<HTMLTextAreaElement | null>;
+  draft: string;
+  setDraft: (value: string) => void;
+  sending: boolean;
+  onSubmit: (event: FormEvent) => void;
+  onKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => void;
+  placeholder: string;
+}) {
   return (
-    <div className="my-6 self-center rounded-xl bg-white/90 px-5 py-4 text-center shadow-sm">
-      <p className="text-sm font-medium text-zinc-800">Start a conversation</p>
-      <p className="mt-1 max-w-sm text-xs text-zinc-500">
-        Describe what you want done in plain language. The agent picks actions from the catalog and reports each step.
-      </p>
+    <div>
+      <form onSubmit={onSubmit} className="flex items-end gap-2">
+        <div className="flex min-h-[44px] flex-1 items-center rounded-3xl bg-white px-4 shadow-sm ring-1 ring-zinc-200/70">
+          <textarea
+            ref={inputRef}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={onKeyDown}
+            rows={1}
+            autoFocus
+            placeholder={placeholder}
+            aria-label="Message"
+            className="max-h-36 w-full resize-none bg-transparent py-2.5 text-[15px] leading-6 text-zinc-900 placeholder:text-zinc-400 focus:outline-none"
+          />
+        </div>
+        <button
+          type="submit"
+          disabled={sending || !draft.trim()}
+          aria-label="Send"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-fuchsia-500 text-white shadow-sm transition hover:opacity-90 disabled:from-zinc-300 disabled:to-zinc-300"
+        >
+          <SendIcon />
+        </button>
+      </form>
+      <p className="mt-1.5 hidden text-center text-[11px] text-zinc-400 sm:block">Enter to send · Shift+Enter for a new line</p>
     </div>
   );
+}
+
+function capitalize(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
 function SystemNotice({ children }: { children: ReactNode }) {
@@ -384,14 +419,6 @@ function SendIcon() {
   return (
     <svg viewBox="0 0 24 24" className="h-5 w-5 translate-x-px" fill="currentColor" aria-hidden="true">
       <path d="M3.4 20.4 21 12 3.4 3.6 3.4 10.2 15 12 3.4 13.8z" />
-    </svg>
-  );
-}
-
-function PencilIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-      <path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

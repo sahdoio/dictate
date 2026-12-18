@@ -16,3 +16,6 @@ export type ChatMessage = {
 };
 
 export type Conversation = { id: string; userId: string; createdAt: string; messages: ChatMessage[] };
+
+/** One line of the conversation history: the first user message is its title. */
+export type ConversationSummary = { id: string; title: string; updatedAt: string };

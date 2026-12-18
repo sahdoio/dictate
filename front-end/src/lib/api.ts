@@ -136,6 +136,9 @@ export type Message = {
 
 export type Conversation = { id: string; messages: Message[] };
 
+/** One line of the sidebar history. */
+export type ConversationSummary = { id: string; title: string; updatedAt: string };
+
 // ---------- Fetch helper ----------
 
 export class ApiError extends Error {
@@ -251,6 +254,7 @@ export const api = {
   getCatalog: () => apiFetch<Catalog>("/catalog"),
   exportCatalog: () => apiFetch<unknown>("/catalog/export"),
 
+  listConversations: () => apiFetch<ConversationSummary[]>("/chat/conversations"),
   createConversation: () =>
     apiFetch<{ id: string }>("/chat/conversations", { method: "POST" }),
   getConversation: (id: string) =>

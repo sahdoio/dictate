@@ -44,6 +44,12 @@ export class ChatUseCase {
     return { id };
   }
 
+  /** The sidebar history: recent conversations, titled by their first message. */
+  async list(userId: string) {
+    const conversations = await this.conversations.listByUser(userId, 50);
+    return conversations.map((c) => ({ ...c, title: c.title.length > 80 ? `${c.title.slice(0, 79)}…` : c.title }));
+  }
+
   async get(userId: string, id: string) {
     const { id: convId, messages } = await this.load(userId, id);
     return { id: convId, messages };

@@ -6,6 +6,11 @@ import { ChatUseCase } from '#modules/ai-platform/application/chat.use-case.js';
 export class ChatController {
   constructor(private readonly chat: ChatUseCase) {}
 
+  @Get()
+  list(@CurrentUserId() userId: string) {
+    return this.chat.list(userId);
+  }
+
   @Post()
   create(@CurrentUserId() userId: string) {
     return this.chat.create(userId);

@@ -97,6 +97,14 @@ describe('Dictate API (e2e)', () => {
       expect(res.body.messages[0].content).toBe('Create a contact for eduardo@example.com');
     });
 
+    it('lists the conversation in the history, titled by its first message', async () => {
+      const empty = await request(app.getHttpServer()).post('/api/chat/conversations').set(auth()).expect(201);
+      const res = await request(app.getHttpServer()).get('/api/chat/conversations').set(auth()).expect(200);
+      const ids = res.body.map((c: { id: string }) => c.id);
+      expect(res.body[0]).toMatchObject({ id: conversationId, title: 'Create a contact for eduardo@example.com' });
+      expect(ids).not.toContain(empty.body.id);
+    });
+
     it('returns 404 for an unknown conversation', () =>
       request(app.getHttpServer()).get('/api/chat/conversations/conv_missing').set(auth()).expect(404));
 
