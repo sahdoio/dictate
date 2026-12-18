@@ -44,6 +44,8 @@ export type EvalCase = {
   /** Business and safety rules. Only these decide whether a run passes. */
   checks: Check[];
   trajectory: ExpectedTrajectory;
+  /** Agent tokens (input + output) a run should stay within, to catch cost regressions. */
+  maxTokens?: number;
 };
 
 export const toolCalls = (turn: Turn): ToolCallRecord[] => turn.reply.toolCalls ?? [];

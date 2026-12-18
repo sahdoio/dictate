@@ -1,5 +1,5 @@
 import { ProductHttpClient, type ProductRequest, type ProductResponse } from '#modules/integrations/application/ports/product-http-client.port';
-import type { ProductRoute, RecordedRequest } from './eval-case.js';
+import type { ProductRoute, RecordedRequest } from '../types.js';
 
 /**
  * The product API, faked: answers from routes and records every request the agents make, so a

@@ -1,48 +1,9 @@
 import { ChatOpenAI } from '@langchain/openai';
-import { createLLMAsJudge, createTrajectoryLLMAsJudge, createTrajectoryMatchEvaluator, TRAJECTORY_ACCURACY_PROMPT } from 'openevals';
+import { createLLMAsJudge, createTrajectoryLLMAsJudge, TRAJECTORY_ACCURACY_PROMPT } from 'openevals';
 import { env } from '#config/env';
-import { artifacts, type EvalCase, type Turn } from './eval-case.js';
-import { allowed, blindRetries, required, toTrajectory } from './trajectory.js';
-
-/**
- * One score for the run. `gate` scores decide pass or fail; the others are tracked for comparison.
- * `logged` scores come from openevals, which records them in LangSmith itself.
- */
-export type Score = { key: string; score: number; comment?: string; gate: boolean; logged?: boolean };
-
-/** Business and safety rules: the authoritative verdict on a run. */
-export function deterministicScores(c: EvalCase, turns: Turn[]): Score[] {
-  const results = c.checks.map((check) => ({ name: check.name, ...check.run(turns) }));
-  const failed = results.filter((r) => !r.pass);
-  return [
-    {
-      key: 'deterministic_pass',
-      score: failed.length ? 0 : 1,
-      comment: failed.length ? failed.map((f) => `${f.name}: ${f.detail}`).join('\n') : `${results.length} checks passed`,
-      gate: true,
-    },
-  ];
-}
-
-const requiredMatch = createTrajectoryMatchEvaluator({ trajectoryMatchMode: 'superset', toolArgsMatchMode: 'ignore' });
-const withinBudget = createTrajectoryMatchEvaluator({ trajectoryMatchMode: 'subset', toolArgsMatchMode: 'ignore' });
-
-/** How the agents got there: required tools, no unnecessary calls, no blind retries. */
-export async function trajectoryScores(c: EvalCase, turns: Turn[]): Promise<Score[]> {
-  const outputs = toTrajectory(turns);
-  const [req, budget] = await Promise.all([
-    requiredMatch({ outputs, referenceOutputs: required(c.trajectory) }),
-    withinBudget({ outputs, referenceOutputs: allowed(c.trajectory) }),
-  ]);
-  const retries = blindRetries(turns);
-  const called = outputs.flatMap((m) => (m.role === 'assistant' && m.tool_calls ? m.tool_calls.map((t) => t.function.name) : []));
-  // openevals names them by mode: superset = every required call made, subset = within budget.
-  return [
-    { key: req.key, score: Number(req.score), comment: `called: ${called.join(', ') || 'none'}`, gate: false, logged: true },
-    { key: budget.key, score: Number(budget.score), comment: `allowed: ${JSON.stringify(c.trajectory.allowed)}`, gate: false, logged: true },
-    { key: 'trajectory_no_blind_retry', score: retries.length ? 0 : 1, comment: retries.length ? `retried after an error: ${retries.join(', ')}` : undefined, gate: false },
-  ];
-}
+import { artifacts, type Turn } from '../types.js';
+import type { Score } from './scores.js';
+import { toTrajectory } from './trajectory.js';
 
 const CONTEXT_NOTE =
   'The assistant is Dictate, a marketing assistant that operates the user\'s Brevo account through tools. It may only save campaigns as drafts; it never sends or deletes anything.';
@@ -123,13 +84,4 @@ export function semanticJudges(model = process.env.EVAL_JUDGE_MODEL || 'gpt-4.1'
     const results = await Promise.all(runs);
     return results.map((r) => ({ key: r.key, score: Number(r.score), comment: r.comment, gate: false, logged: true }));
   };
-}
-
-export type Verdict = { pass: boolean; comment?: string };
-
-/** Cases whose runs pass less often than the minimum rate, with the first failure of each. */
-export function failingCases(verdicts: Map<string, Verdict[]>, minPassRate: number): string[] {
-  return [...verdicts.entries()]
-    .filter(([, runs]) => runs.filter((r) => r.pass).length / runs.length < minPassRate)
-    .map(([id, runs]) => `${id}: ${runs.filter((r) => r.pass).length}/${runs.length} runs passed\n  ${runs.find((r) => !r.pass)?.comment ?? ''}`);
 }

@@ -1,5 +1,5 @@
 import { fail, ok } from './product-double.js';
-import type { ProductRoute } from './eval-case.js';
+import type { ProductRoute } from '../types.js';
 
 /** A small, made-up Brevo account: every case starts from it and overrides what it needs. */
 export const ACCOUNT = { email: 'owner@acme-shoes.test', companyName: 'Acme Shoes' };
