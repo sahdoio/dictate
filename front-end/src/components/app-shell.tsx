@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { useAuth } from "./auth-context";
 import { ConnectionProvider } from "./connection-context";
+import { ConversationsProvider } from "./conversations-context";
 import { Sidebar } from "./sidebar";
 import { Spinner } from "./ui";
 
@@ -42,10 +43,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <ConnectionProvider>
-      <div className="flex h-full">
-        <Sidebar />
-        <main className="flex min-w-0 flex-1 flex-col overflow-y-auto">{children}</main>
-      </div>
+      <ConversationsProvider>
+        <div className="flex h-full">
+          <Sidebar />
+          <main className="flex min-w-0 flex-1 flex-col overflow-y-auto">{children}</main>
+        </div>
+      </ConversationsProvider>
     </ConnectionProvider>
   );
 }

@@ -1,5 +1,11 @@
+import { Suspense } from "react";
 import { ChatView } from "./chat-view";
 
 export default function ChatPage() {
-  return <ChatView />;
+  // ChatView reads the conversation id from the URL (useSearchParams).
+  return (
+    <Suspense>
+      <ChatView />
+    </Suspense>
+  );
 }

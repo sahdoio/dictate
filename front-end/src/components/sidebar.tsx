@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { useAuth } from "./auth-context";
 import { useConnection } from "./connection-context";
+import { useConversations } from "./conversations-context";
 import { GitHubIcon, REPOSITORY_URL } from "./github";
 import { Logo } from "./logo";
 
-const NAV = [
-  { href: "/", label: "Chat" },
+/** Setup screens. The chat is the app itself, so it is not a menu item. */
+const WORKSPACE = [
   { href: "/connect", label: "Connect" },
   { href: "/discovery", label: "Discovery" },
   { href: "/catalog", label: "Catalog" },
@@ -18,21 +20,41 @@ export function Sidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="flex w-56 shrink-0 flex-col border-r border-zinc-200 bg-zinc-50">
-      <div className="px-5 py-5">
+    <aside className="flex w-64 shrink-0 flex-col border-r border-zinc-200 bg-zinc-50">
+      <div className="px-5 pb-3 pt-5">
         <Link href="/" aria-label="Dictate home">
           <Logo size={30} />
         </Link>
-        <p className="mt-2 text-xs text-zinc-500">Say it. Your tools do it.</p>
       </div>
-      <nav className="flex flex-1 flex-col gap-0.5 px-3">
-        {NAV.map((item) => {
-          const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+
+      <div className="px-3">
+        <Link
+          href="/"
+          className="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-100"
+        >
+          <PencilIcon />
+          New chat
+        </Link>
+      </div>
+
+      <div className="mt-4 flex min-h-0 flex-1 flex-col">
+        <p className="px-6 pb-1 text-xs font-medium text-zinc-400">Chats</p>
+        <div className="min-h-0 flex-1 overflow-y-auto px-3">
+          <Suspense fallback={null}>
+            <ChatHistory />
+          </Suspense>
+        </div>
+      </div>
+
+      <nav className="border-t border-zinc-200 px-3 py-3">
+        <p className="px-3 pb-1 text-xs font-medium text-zinc-400">Workspace</p>
+        {WORKSPACE.map((item) => {
+          const active = pathname.startsWith(item.href);
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`rounded-md px-3 py-2 text-sm transition-colors ${
+              className={`block rounded-md px-3 py-1.5 text-sm transition-colors ${
                 active
                   ? "bg-white font-medium text-zinc-900 shadow-sm ring-1 ring-zinc-200"
                   : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
@@ -46,7 +68,7 @@ export function Sidebar() {
           href={REPOSITORY_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-auto mb-3 flex items-center gap-2 rounded-md px-3 py-2 text-sm text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+          className="flex items-center gap-2 rounded-md px-3 py-1.5 text-sm text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
         >
           <GitHubIcon className="h-4 w-4" />
           GitHub repository
@@ -57,6 +79,46 @@ export function Sidebar() {
       </div>
       <UserCard />
     </aside>
+  );
+}
+
+function ChatHistory() {
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const activeId = pathname === "/" ? params.get("c") : null;
+  const { conversations, loading } = useConversations();
+
+  if (loading) return null;
+  if (conversations.length === 0) {
+    return <p className="px-3 py-2 text-xs text-zinc-400">Your chats will show up here.</p>;
+  }
+
+  return (
+    <ul className="flex flex-col gap-0.5">
+      {conversations.map((conversation) => (
+        <li key={conversation.id}>
+          <Link
+            href={`/?c=${encodeURIComponent(conversation.id)}`}
+            title={conversation.title}
+            className={`block truncate rounded-md px-3 py-1.5 text-sm transition-colors ${
+              conversation.id === activeId
+                ? "bg-zinc-200/70 font-medium text-zinc-900"
+                : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+            }`}
+          >
+            {conversation.title}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function PencilIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
 
