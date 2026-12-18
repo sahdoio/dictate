@@ -4,6 +4,12 @@
 
 [Brevo](https://www.brevo.com) is the first integration. In Brevo, Dictate can turn an offer such as *"40 pairs of sneakers, 20% off until Sunday"* into a checked email campaign and save it as a **draft**. It never sends anything.
 
+> **Demo login** (created on the first run)
+>
+> | Email | Password |
+> | --- | --- |
+> | `demo@dictate.dev` | `dictate-demo-2026` |
+
 ## Quick start
 
 You need Docker and `make`. The API, the web app, PostgreSQL and the tracing stack all run in containers.
@@ -18,7 +24,7 @@ You need Docker and `make`. The API, the web app, PostgreSQL and the tracing sta
 
 2. Add your OpenAI key to `.env` (`OPENAI_API_KEY=sk-...`) and run `make go` again.
 
-3. Open <http://localhost:3000> and sign in with **`demo@dictate.dev`** / **`dictate-demo-2026`**.
+3. Open <http://localhost:3000> and sign in with the demo login: **`demo@dictate.dev`** / **`dictate-demo-2026`**. The login page shows it too, with a button that fills it in.
 
 4. In **Connect**, enter `https://app.brevo.com` and paste a Brevo API key ([how to create it](docs/connect-brevo.md)). Then open **Discovery** and click **Run discovery**.
 
