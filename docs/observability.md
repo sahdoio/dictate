@@ -110,13 +110,13 @@ POST /api/discovery/runs (the run continues in the background)
 
 ## Phase 3: LLM observability and evals
 
-- LLM tracing with **Langfuse** (open source, self-hostable, OTel compatible), added as one more exporter in the collector: the API already emits `gen_ai.*` spans. LangSmith is the managed alternative.
+- Production LLM tracing stays on OpenTelemetry (`gen_ai.*` spans in Jaeger); a Langfuse or LangSmith exporter can be added in the collector later. LangSmith is already used for the **evals** only, and the API forces LangSmith tracing off at startup.
 - Each trace records the prompt version, the tools offered, the tool calls made, latency and tokens. The content of prompts and completions is redacted, or captured only when `LLM_TRACE_CONTENT=true` in local development.
 - Behavioral checks (these feed the evals in issue #13):
   - **Claimed without acting:** the reply claims an action but the turn made no tool call. This is the bug that motivated this spec, now prevented in code for empty catalogs.
   - **Invented ids:** ids in the reply that came from no tool result.
   - **Blocked actions attempted:** the agent tried to send or delete.
-- **Done:** agent evals (`make evals`) run scripted conversations with the real agents against a Brevo double and report a pass rate per case. See [evals.md](evals.md). Next: run them in CI and add token usage per case.
+- **Done:** agent evals (`make evals`) on the LangSmith Vitest integration: deterministic, trajectory and LLM-judge scores per run, experiments with model, prompt version and commit, and token usage in the traces. See [evals.md](evals.md). Next: run them in CI.
 
 ## Out of scope for now
 

@@ -24,6 +24,7 @@ export class ProductDouble extends ProductHttpClient {
       path: url.pathname,
       body: parseBody(request.body),
       status: response.status,
+      response: response.data,
     });
     return Promise.resolve(response);
   }

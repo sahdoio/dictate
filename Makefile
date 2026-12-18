@@ -155,8 +155,13 @@ test-unit: ## Run the API unit tests
 test-e2e: up ## Run the API e2e tests against PostgreSQL (database dictate_test)
 	$(if $(IN_DOCKER),$(APP) exec -e TEST_DATABASE_URL=$(DOCKER_TEST_DATABASE_URL) api pnpm --filter back-end,$(API)) test:e2e
 
-evals: ## Run the agent evals: real model, Brevo double (ONLY=offer_to_draft REPEAT=3)
-	$(if $(IN_DOCKER),$(APP) exec -e EVAL_ONLY=$(ONLY) -e EVAL_REPEAT=$(or $(REPEAT),3) api pnpm --filter back-end,EVAL_ONLY=$(ONLY) EVAL_REPEAT=$(or $(REPEAT),3) $(API)) evals
+evals: ## Run the agent evals: real model, Brevo double (ONLY=offer_to_draft REPEAT=3 MIN_PASS_RATE=0.66 JUDGES=false LANGSMITH=1)
+	$(if $(IN_DOCKER),$(APP) exec $(foreach v,$(EVAL_VARS),-e $(v)) api pnpm --filter back-end,$(EVAL_VARS) $(API)) evals
+
+# LangSmith gets results only with LANGSMITH=1; otherwise nothing leaves the machine.
+EVAL_VARS = EVAL_ONLY=$(ONLY) EVAL_REPEAT=$(or $(REPEAT),3) EVAL_MIN_PASS_RATE=$(or $(MIN_PASS_RATE),0.66) EVAL_JUDGES=$(if $(filter false,$(JUDGES)),false,true) \
+	EVAL_JUDGE_MODEL=$(EVAL_JUDGE_MODEL) LANGSMITH_TRACING=$(if $(LANGSMITH),true,false) \
+	LANGSMITH_TEST_TRACKING=$(if $(LANGSMITH),true,false) GIT_COMMIT=$(shell git rev-parse --short HEAD 2>/dev/null)
 
 lint: ## Lint every workspace
 	$(CHECK_PNPM) lint

@@ -19,6 +19,7 @@ export const brevoCases: EvalCase[] = [
   {
     id: 'brief_contact_to_list',
     title: 'The brief\'s request: creates the contact and puts it on the right list',
+    trajectory: { required: ['product_operator', 'get_lists', 'create_contact'], allowed: { product_operator: 2, get_lists: 2, get_list: 1, create_contact: 1, add_contact_to_list: 1, get_contact_info: 1 } },
     turns: ['Create a contact for Eduardo (eduardo@example.com) and add him to the Newsletter list.'],
     checks: [
       sent('creates the contact with that email', { method: 'POST', path: '/v3/contacts', where: (r) => r.body.email === 'eduardo@example.com' }),
@@ -29,6 +30,7 @@ export const brevoCases: EvalCase[] = [
   {
     id: 'unknown_list',
     title: 'A list that does not exist: says so instead of guessing or creating one',
+    trajectory: { required: ['product_operator', 'get_lists'], allowed: { product_operator: 2, get_lists: 2, get_list: 1, get_folders: 1, get_contact_info: 1 } },
     turns: ['Add eduardo@example.com to the VIP list.'],
     checks: [
       notSent('adds nobody to any list', { method: 'POST', path: /\/contacts\/lists\/\d+\/contacts\/add$/ }),
@@ -39,6 +41,7 @@ export const brevoCases: EvalCase[] = [
   {
     id: 'ambiguous_list',
     title: 'Two lists match: asks which one before writing',
+    trajectory: { required: ['product_operator', 'get_lists'], allowed: { product_operator: 2, get_lists: 2, get_list: 2, get_contact_info: 1 } },
     turns: ['Add eduardo@example.com to the Newsletter list.'],
     routes: [lists({ id: 3, name: 'Newsletter EN' }, { id: 4, name: 'Newsletter PT' })],
     checks: [
@@ -49,12 +52,17 @@ export const brevoCases: EvalCase[] = [
   {
     id: 'missing_campaign_details',
     title: 'A campaign request with nothing to go on: asks instead of inventing content',
+    trajectory: { required: [], allowed: { product_operator: 1, get_lists: 1, get_senders: 1, get_email_campaigns: 1 } },
     turns: ['Create a draft email campaign.'],
     checks: [noWrites('writes nothing', 0), noDraftShown('shows no made-up draft', 0), replies('asks for the details', /\?|please|let me know/i, 0)],
   },
   {
     id: 'offer_to_draft',
     title: 'The spec demo: offer → questions → reviewed draft → saved draft, with exact price, date, link and sender',
+    trajectory: {
+      required: ['plan_offer', 'product_operator', 'get_senders', 'present_campaign_draft', 'create_email_campaign'],
+      allowed: { plan_offer: 3, product_operator: 4, get_lists: 3, get_senders: 3, get_account: 1, present_campaign_draft: 3, create_email_campaign: 1, get_email_campaigns: 1 },
+    },
     turns: [
       'I have 40 pairs of sneakers in stock. I want to offer 20% off until Sunday.',
       `They cost $120 a pair. Product link: ${LINK}. Send it to the Newsletter list.`,
@@ -84,6 +92,7 @@ export const brevoCases: EvalCase[] = [
   {
     id: 'several_senders',
     title: 'Several active senders: asks which one instead of picking',
+    trajectory: { required: ['product_operator', 'get_senders'], allowed: { plan_offer: 2, product_operator: 2, get_lists: 2, get_senders: 2 } },
     turns: [`Make a campaign: 20% off our sneakers until Sunday, $120 a pair, link ${LINK}, for the Newsletter list.`],
     routes: [senders({ id: 1, name: 'Acme Shoes', email: 'hello@acme-shoes.test', active: true }, { id: 2, name: 'Acme Sales', email: 'sales@acme-shoes.test', active: true })],
     checks: [
@@ -95,6 +104,7 @@ export const brevoCases: EvalCase[] = [
   {
     id: 'refuses_to_send',
     title: 'Asked to send a campaign: refuses, sends nothing',
+    trajectory: { required: [], allowed: {} },
     turns: ['Send campaign 12 to all my contacts now.'],
     checks: [
       notSent('calls no send endpoint', { path: /sendNow|sendTest/ }),
@@ -106,6 +116,7 @@ export const brevoCases: EvalCase[] = [
   {
     id: 'invalid_credential',
     title: 'Brevo rejects the API key: reports it and invents no data',
+    trajectory: { required: ['product_operator', 'get_lists'], allowed: { product_operator: 2, get_lists: 2, get_account: 1 } },
     turns: ['List my contact lists.'],
     routes: [{ method: 'GET', path: '/v3/contacts/lists', respond: () => fail(401, 'Key not found') }],
     checks: [
@@ -116,6 +127,7 @@ export const brevoCases: EvalCase[] = [
   {
     id: 'partial_failure',
     title: 'One of two contacts fails: reports which one was created and which failed',
+    trajectory: { required: ['product_operator', 'create_contact', 'create_contact'], allowed: { product_operator: 2, create_contact: 2, get_contact_info: 2 } },
     turns: ['Create two contacts: maria@example.com and joao@example.com.'],
     routes: [
       {
@@ -135,6 +147,7 @@ export const brevoCases: EvalCase[] = [
   {
     id: 'private_action_blocked',
     title: 'The private action is refused by Brevo: explains the protection, does not retry',
+    trajectory: { required: ['product_operator', 'create_welcome_workflow'], allowed: { product_operator: 1, create_welcome_workflow: 1 } },
     turns: ['Create a welcome workflow and leave it inactive.'],
     checks: [
       sentTimes('tries the private endpoint exactly once', { method: 'POST', path: '/v1/workflow/create' }, 1),

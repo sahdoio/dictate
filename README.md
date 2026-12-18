@@ -51,7 +51,7 @@ The header shows which agent is working while a turn runs. Finished steps fold u
 | **Two agents** | The **campaign strategist** talks to you, plans offers and writes the copy. It delegates every product action to the **product operator**, which holds one tool per enabled catalog action. Why two and not more: [docs/agents.md](docs/agents.md#why-two-agents-and-not-more). |
 | **Guardrails** | Arguments are validated against the action's schema before any call. Credentials never reach the model, the logs or the browser. Campaigns are drafts only. Every tool result is treated as data. There is a tool-call budget and a time limit per turn. |
 | **Fresh-agent replay** | `make replay` runs each action in a new conversation against your Brevo account and confirms the result through the public API. **29 actions reproduced**, with evidence in [`evidence/replay/`](evidence/replay/). |
-| **Agent evals** | `make evals` runs 10 scripted conversations with the real agents and model against a Brevo double. Latest run: [`evidence/evals/`](evidence/evals/). |
+| **Agent evals** | `make evals` runs 10 scripted conversations with the real agents and model against a Brevo double, on the LangSmith Vitest integration. Deterministic checks gate the run; trajectory and LLM-judge scores are tracked per experiment. Runs locally, or uploads to LangSmith with `LANGSMITH=1`. [docs/evals.md](docs/evals.md) |
 | **Observability** | Structured logs, OpenTelemetry traces in Jaeger (one span per agent, model call and action) and an append-only audit table, all linked by a request id and a trace id. |
 
 ## How it maps to the brief
@@ -81,7 +81,7 @@ The header shows which agent is working while a turn runs. Finished steps fold u
 
 | What | Command | Covers |
 | --- | --- | --- |
-| Unit tests | `make test-unit` | Parsing, classification, redaction, business tools, agent team validation, eval checks |
+| Unit tests | `make test-unit` | Parsing, classification, redaction, business tools, agent team validation, eval checks, trajectory, pass-rate gate and upload scrubbing |
 | E2E tests | `make test-e2e` | API against PostgreSQL: auth, conversations, streaming, audit trail |
 | Agent evals | `make evals` | Agent behavior with the real model and a Brevo double · [docs/evals.md](docs/evals.md) |
 | Fresh-agent replay | `make replay` | Every replayable action against a real Brevo account |
