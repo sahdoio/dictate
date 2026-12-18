@@ -33,7 +33,7 @@ All configurable via env, with these defaults:
 - The executor only runs actions that exist in the catalog **and** are enabled for the active connection.
 - Destructive or outbound actions (delete anything, send a campaign) are **not** exposed in the MVP.
 - Multi-step requests report every step's outcome; a failure after a partial success says which steps completed.
-- Product errors are mapped to clear messages: invalid credential (401), not found (404, e.g. unknown list), validation error (400), rate limit (429), upstream failure (5xx).
+- Product errors are mapped to clear messages: invalid credential (401), not found (404, e.g. unknown list), validation error (400), rate limit (429), upstream failure (5xx). For a private action, a 401 means the dashboard login expired and a 403 (`session_blocked`) means the product refuses the login outside its browser: the agent explains it and does not retry.
 
 ## Private actions
 

@@ -116,7 +116,7 @@ POST /api/discovery/runs (the run continues in the background)
   - **Claimed without acting:** the reply claims an action but the turn made no tool call. This is the bug that motivated this spec, now prevented in code for empty catalogs.
   - **Invented ids:** ids in the reply that came from no tool result.
   - **Blocked actions attempted:** the agent tried to send or delete.
-- A small eval dataset of chat requests with expected tool sequences runs in CI against a mocked product API.
+- **Done:** agent evals (`make evals`) run scripted conversations with the real agents against a Brevo double and report a pass rate per case. See [evals.md](evals.md). Next: run them in CI and add token usage per case.
 
 ## Out of scope for now
 

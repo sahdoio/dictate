@@ -54,7 +54,8 @@ Shape returned by all connection endpoints:
 - `GET /connection`
 - `POST /connection` body `{ "integrationId": "brevo", "apiKey": "..." }` → `200` connection, `401 { message }` invalid key.
 - `DELETE /connection` → `{ "status": "missing" }`
-- `POST /connection/private-access` body `{ "credential": "..." }` → connection. Optional credential used only by private actions (see README).
+- `POST /connection/private-access` body `{ "credential": "..." }` → connection. The dashboard cookie, used only by private actions; stored encrypted, never returned. An API key or a value with no `name=value` pair is rejected.
+- `DELETE /connection/private-access` → connection, with the private credential removed.
 
 ## Discovery
 
@@ -106,25 +107,47 @@ type CatalogAction = {
 
 ## Chat
 
+- `GET /chat/conversations` → `{ "id", "title", "updatedAt" }[]`: the user's conversations with at least one message, newest first (up to 50), titled by their first message.
 - `POST /chat/conversations` → `{ "id": "conv_abc" }`
 - `GET /chat/conversations/:id` → `{ "id", "messages": Message[] }`
-- `POST /chat/conversations/:id/messages` body `{ "message": "..." }` → `{ "message": Message }` (the assistant reply)
+- `POST /chat/conversations/:id/messages` body `{ "message": "..." }` → `{ "message": Message }` (the assistant reply). Used by the replay and the evals.
+- `POST /chat/conversations/:id/messages/stream` body `{ "message": "..." }` → NDJSON, one event per line, used by the web app:
+  - `{ "type": "agent", "agentId", "agentName", "status": "started" | "finished" }`
+  - `{ "type": "step", "call": ToolCall }` as each tool call finishes
+  - `{ "type": "message", "message": Message }` last, once the turn is stored
 
-### Audit
-
-- `GET /audit/events?conversationId=conv_abc&limit=50` → `{ "events": AuditEvent[] }`, newest first, only the signed-in user's events (limit up to 200). Payloads are redacted. See [architecture.md](architecture.md#5-observability).
+  An empty or too long message is rejected with `400` before anything is streamed.
 
 ```ts
 type Message = {
   role: "user" | "assistant";
   content: string;                          // markdown
-  toolCalls?: {
-    actionId: string;
-    status: "success" | "error";
-    input: object;                          // sanitized arguments
-    summary: string;                        // one line, e.g. "Created contact #12"
-    error?: string;
-  }[];
+  toolCalls?: ToolCall[];
   createdAt: string;
 };
+
+type ToolCall = {
+  actionId: string;                         // catalog action, business tool or delegated agent
+  kind?: "action" | "business" | "agent";
+  agentId?: string;                         // the agent that made the call
+  agentName?: string;
+  status: "success" | "error";
+  input: object;                            // sanitized arguments
+  summary: string;                          // one line, e.g. "Created contact #12"
+  error?: string;
+  resultId?: string;                        // id of the resource the action created or returned
+  artifact?:                                // drawn as a card in the chat
+    | { type: "campaign_draft"; draft: CampaignDraft; issues: { level: "error" | "warning"; field: string; message: string }[] }
+    | { type: "campaign_saved"; campaignId: string; name?: string; subject?: string; openUrl?: string };
+};
+
+type CampaignDraft = {
+  name: string; subject: string; previewText: string; body: string;
+  ctaText: string; ctaUrl: string; targetListName?: string;
+  senderName: string; senderEmail: string;
+};
 ```
+
+### Audit
+
+- `GET /audit/events?conversationId=conv_abc&limit=50` → `{ "events": AuditEvent[] }`, newest first, only the signed-in user's events (limit up to 200). Payloads are redacted. See [architecture.md](architecture.md#5-observability).
