@@ -119,12 +119,40 @@ export type Catalog = {
 
 // ---------- Chat ----------
 
+export type CampaignDraft = {
+  name: string;
+  offerSummary?: string;
+  subject: string;
+  previewText: string;
+  body: string;
+  ctaText: string;
+  ctaUrl: string;
+  targetListName?: string;
+};
+
+export type CopyIssue = { level: "error" | "warning"; field: string; message: string };
+
+export type ChatArtifact =
+  | { type: "campaign_draft"; draft: CampaignDraft; issues: CopyIssue[] }
+  | { type: "campaign_saved"; campaignId: string; name?: string; subject?: string; openUrl?: string };
+
+/** What the API streams while a turn runs, then the stored message last. */
+export type ChatStreamEvent =
+  | { type: "agent"; agentId: string; agentName: string; status: "started" | "finished" }
+  | { type: "step"; call: ToolCall }
+  | { type: "message"; message: Message };
+
 export type ToolCall = {
   actionId: string;
   /** Catalog action, business tool or delegated agent; missing on older messages (catalog actions). */
   kind?: "action" | "business" | "agent";
-  /** The agent that made the call. */
+  /** The agent that made the call, and its display name. */
   agentId?: string;
+  agentName?: string;
+  /** Id of the resource the action created or returned. */
+  resultId?: string;
+  /** Structured content drawn as a card. */
+  artifact?: ChatArtifact;
   status: "success" | "error";
   input: object;
   summary: string;
@@ -200,6 +228,12 @@ export async function apiFetch<T>(
     }
   }
 
+  if (!response.ok) throw toApiError(response, data, path);
+  return data as T;
+}
+
+/** Builds the ApiError for a failed response, and drops the session on a 401. */
+function toApiError(response: Response, data: unknown, path: string): ApiError {
   if (response.status === 401 && path !== "/auth/login") {
     // The token is missing, invalid or expired: drop the session and let the
     // AuthProvider send the user back to the login page.
@@ -207,21 +241,66 @@ export async function apiFetch<T>(
     if (typeof window !== "undefined") window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
   }
 
-  if (!response.ok) {
-    const payload = (data ?? {}) as { message?: unknown; code?: unknown };
-    const message = Array.isArray(payload.message)
-      ? payload.message.join(", ")
-      : typeof payload.message === "string"
-        ? payload.message
-        : `Request failed with status ${response.status}.`;
-    throw new ApiError(
-      message,
-      response.status,
-      typeof payload.code === "string" ? payload.code : undefined,
-    );
+  const payload = (data ?? {}) as { message?: unknown; code?: unknown };
+  const message = Array.isArray(payload.message)
+    ? payload.message.join(", ")
+    : typeof payload.message === "string"
+      ? payload.message
+      : `Request failed with status ${response.status}.`;
+  return new ApiError(message, response.status, typeof payload.code === "string" ? payload.code : undefined);
+}
+
+/**
+ * Sends a message and reads the turn as it is streamed (one JSON object per line): agent activity
+ * and steps go to onEvent as they arrive, and the stored assistant message is returned at the end.
+ */
+export async function streamMessage(
+  conversationId: string,
+  message: string,
+  onEvent: (event: ChatStreamEvent) => void,
+): Promise<Message> {
+  const path = `/chat/conversations/${encodeURIComponent(conversationId)}/messages/stream`;
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, { method: "POST", headers, body: JSON.stringify({ message }), cache: "no-store" });
+  } catch {
+    throw new ApiError(`Cannot reach the Dictate API at ${API_URL}. Is the back-end running?`, 0, "network_error");
+  }
+  if (!response.ok || !response.body) {
+    const text = await response.text();
+    let data: unknown = null;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch {
+      data = null;
+    }
+    throw toApiError(response, data, path);
   }
 
-  return data as T;
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  let final: Message | null = null;
+  const handle = (line: string) => {
+    if (!line.trim()) return;
+    const event = JSON.parse(line) as ChatStreamEvent;
+    if (event.type === "message") final = event.message;
+    onEvent(event);
+  };
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += value;
+    const lines = buffer.split("\n");
+    buffer = lines.pop() ?? "";
+    lines.forEach(handle);
+  }
+  handle(buffer);
+  if (!final) throw new ApiError("The answer was cut off before it finished. Try again.", 0, "stream_incomplete");
+  return final;
 }
 
 export function errorMessage(error: unknown): string {

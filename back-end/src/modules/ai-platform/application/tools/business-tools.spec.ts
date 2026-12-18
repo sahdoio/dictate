@@ -39,3 +39,23 @@ describe('reviewEmailCopy', () => {
     expect(review.issues.map((i) => i.field)).toEqual(expect.arrayContaining(['ctaUrl', 'subject']));
   });
 });
+
+describe('presentCampaignDraft', () => {
+  it('turns a clean draft into a card and a broken one into errors only', async () => {
+    const { presentCampaignDraftTool } = await import('./present-campaign-draft.tool.js');
+    const draft = {
+      name: 'Sneakers 20% off',
+      subject: '20% off our sneakers until Sunday',
+      previewText: 'Only 40 pairs left at this price. The offer ends Sunday night.',
+      body: 'We have 40 pairs of our best sneakers at 20% off until Sunday.\n\nGrab yours before they are gone.',
+      ctaText: 'Shop the sneakers',
+      ctaUrl: 'https://shop.example.com/sneakers',
+    };
+    const ok = await presentCampaignDraftTool.run(draft);
+    expect(presentCampaignDraftTool.artifact?.(ok)).toMatchObject({ type: 'campaign_draft', draft: { subject: draft.subject } });
+
+    const broken = await presentCampaignDraftTool.run({ ...draft, ctaUrl: 'shop.example.com' });
+    expect(broken.ok).toBe(false);
+    expect(presentCampaignDraftTool.artifact?.(broken)).toBeUndefined();
+  });
+});

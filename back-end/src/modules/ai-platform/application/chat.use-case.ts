@@ -9,9 +9,12 @@ import { AuditTrail } from '#modules/audit/application/audit-trail';
 import { ExecuteActionUseCase } from '#modules/integrations/application/execute-action.use-case';
 import { CatalogRepository } from '#modules/integrations/domain/catalog.repository';
 import { ConnectionRepository } from '#modules/integrations/domain/connection.repository';
+import { IntegrationRegistry } from '#modules/integrations/domain/integration-registry';
 import { ConversationRepository } from '#modules/ai-platform/domain/conversation.repository';
 import { type ChatMessage, type ToolCallRecord } from '#modules/ai-platform/domain/conversation.entity';
+import { toAgentHistory } from './agent-history.js';
 import { CHAT_AGENT_TEAM } from './agents/agent-team.js';
+import { ProgressQueue, type ChatProgress, type ChatStreamEvent } from './chat-progress.js';
 import { AgentRunner } from './ports/agent-runner.port.js';
 import { BUSINESS_TOOLS } from './tools/business-tools.js';
 
@@ -21,6 +24,7 @@ export class ChatUseCase {
     private readonly conversations: ConversationRepository,
     private readonly catalog: CatalogRepository,
     private readonly connections: ConnectionRepository,
+    private readonly integrations: IntegrationRegistry,
     private readonly executeAction: ExecuteActionUseCase,
     private readonly agent: AgentRunner,
     private readonly audit: AuditTrail,
@@ -40,6 +44,23 @@ export class ChatUseCase {
   async get(userId: string, id: string) {
     const { id: convId, messages } = await this.load(userId, id);
     return { id: convId, messages };
+  }
+
+  /** Attaches a confirmation card when the product's save-campaign action succeeded. */
+  private withSavedCampaignCard(integrationId: string, call: ToolCallRecord): ToolCallRecord {
+    const saved = this.integrations.get(integrationId).savedCampaign;
+    if (!saved || call.actionId !== saved.actionId || call.status !== 'success' || !call.resultId) return call;
+    const input = call.input as { name?: unknown; subject?: unknown };
+    return {
+      ...call,
+      artifact: {
+        type: 'campaign_saved',
+        campaignId: call.resultId,
+        ...(typeof input.name === 'string' ? { name: input.name } : {}),
+        ...(typeof input.subject === 'string' ? { subject: input.subject } : {}),
+        openUrl: saved.openUrl,
+      },
+    };
   }
 
   private async load(userId: string, id: string) {
@@ -80,7 +101,20 @@ export class ChatUseCase {
     return assistant;
   }
 
-  async send(userId: string, conversationId: string, text: string): Promise<{ message: ChatMessage }> {
+  /**
+   * The same turn as send(), streamed: agent activity and finished steps as they happen, then the
+   * stored assistant message. Validation errors are thrown before the first event.
+   */
+  async *stream(userId: string, conversationId: string, text: string): AsyncGenerator<ChatStreamEvent> {
+    const queue = new ProgressQueue<ChatProgress>();
+    const turn = this.send(userId, conversationId, text, (event) => queue.push(event)).finally(() => queue.close());
+    turn.catch(() => undefined); // awaited below; avoids an unhandled rejection while events are read
+    for await (const event of queue) yield event;
+    const { message } = await turn;
+    yield { type: 'message', message };
+  }
+
+  async send(userId: string, conversationId: string, text: string, onProgress?: (event: ChatProgress) => void): Promise<{ message: ChatMessage }> {
     const e = env();
     const content = text?.trim();
     if (!content) throw new BadRequestException('Type a message.');
@@ -93,7 +127,8 @@ export class ChatUseCase {
     const toolCalls: ToolCallRecord[] = [];
 
     const connection = this.connections.find(userId);
-    const catalog = this.catalog.get(connection?.integrationId ?? 'brevo');
+    const integrationId = connection?.integrationId ?? 'brevo';
+    const catalog = this.catalog.get(integrationId);
     const enabledActions = connection ? catalog.actions.filter((a) => a.enabled) : [];
 
     // Without tools the model can only talk, and it tends to promise actions it cannot take.
@@ -125,10 +160,15 @@ export class ChatUseCase {
           team: CHAT_AGENT_TEAM,
           businessTools: BUSINESS_TOOLS,
           vars: { product: capitalize(catalog.product), today: new Date().toISOString().slice(0, 10) },
-          history: [...conv.messages, userMessage].slice(-e.AGENT_MAX_HISTORY).map((m) => ({ role: m.role, content: m.content })),
+          history: toAgentHistory([...conv.messages, userMessage].slice(-e.AGENT_MAX_HISTORY)),
           actions: enabledActions,
           execute: (actionId, args) => this.executeAction.execute(userId, actionId, args, { runId, conversationId }),
-          onToolCall: (record) => toolCalls.push(record),
+          onToolCall: (record) => {
+            const call = this.withSavedCampaignCard(integrationId, record);
+            toolCalls.push(call);
+            onProgress?.({ type: 'step', call });
+          },
+          onAgent: (activity) => onProgress?.({ type: 'agent', ...activity }),
           limits: { maxToolCalls: e.AGENT_MAX_TOOL_CALLS, timeoutMs: e.AGENT_TIMEOUT_MS },
         });
         span.setAttributes({ 'dictate.tool_calls': toolCalls.length, 'dictate.tool_calls.failed': toolCalls.filter((t) => t.status === 'error').length });

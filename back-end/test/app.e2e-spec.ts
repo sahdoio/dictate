@@ -105,6 +105,25 @@ describe('Dictate API (e2e)', () => {
       expect(ids).not.toContain(empty.body.id);
     });
 
+    it('streams a turn as NDJSON that ends with the stored message', async () => {
+      const created = await request(app.getHttpServer()).post('/api/chat/conversations').set(auth()).expect(201);
+      const res = await request(app.getHttpServer())
+        .post(`/api/chat/conversations/${created.body.id}/messages/stream`)
+        .set(auth())
+        .send({ message: 'List my lists' })
+        .expect(200);
+      const events = res.text.trim().split('\n').map((line) => JSON.parse(line) as { type: string; message?: { role: string; id: string } });
+      expect(events.at(-1)).toMatchObject({ type: 'message', message: { role: 'assistant' } });
+      expect(events.at(-1)?.message?.id).toMatch(/^msg_/);
+    });
+
+    it('rejects an empty streamed message before streaming', () =>
+      request(app.getHttpServer())
+        .post(`/api/chat/conversations/${conversationId}/messages/stream`)
+        .set(auth())
+        .send({ message: '  ' })
+        .expect(400));
+
     it('returns 404 for an unknown conversation', () =>
       request(app.getHttpServer()).get('/api/chat/conversations/conv_missing').set(auth()).expect(404));
 

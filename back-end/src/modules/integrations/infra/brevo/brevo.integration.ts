@@ -109,5 +109,6 @@ export const brevoIntegration: IntegrationDefinition = {
 
   replayCases: brevoReplayCases,
 
+  savedCampaign: { actionId: 'create_email_campaign', openUrl: 'https://app.brevo.com/marketing-campaign' },
   suggestions: ['Create a contact', 'Create a draft campaign', 'List my campaigns', 'Create a welcome workflow and leave it inactive'],
 };
