@@ -2,6 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+
+/** The local account `make db-seed` creates (SEED_USER_* in .env). Shown so a reviewer can sign in at once. */
+const DEMO_EMAIL = "demo@dictate.dev";
+const DEMO_PASSWORD = "dictate-demo-2026";
 import { useAuth } from "@/components/auth-context";
 import { GitHubIcon, REPOSITORY_URL } from "@/components/github";
 import { LogoMark } from "@/components/logo";
@@ -85,6 +89,29 @@ export function LoginView() {
                 </p>
               )}
 
+              <div className="rounded-lg border border-violet-200 bg-violet-50/70 px-3.5 py-3 text-sm">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="font-semibold text-violet-900">Demo account</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmail(DEMO_EMAIL);
+                      setPassword(DEMO_PASSWORD);
+                    }}
+                    className="rounded-md bg-white px-2.5 py-1 text-xs font-medium text-violet-700 shadow-sm ring-1 ring-violet-200 transition hover:bg-violet-100"
+                  >
+                    Use demo account
+                  </button>
+                </div>
+                <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-violet-900">
+                  <dt className="text-violet-700">Email</dt>
+                  <dd className="font-mono select-all">{DEMO_EMAIL}</dd>
+                  <dt className="text-violet-700">Password</dt>
+                  <dd className="font-mono select-all">{DEMO_PASSWORD}</dd>
+                </dl>
+                <p className="mt-2 text-xs text-violet-700/80">Created on first run. Change it with SEED_USER_* in .env.</p>
+              </div>
+
               <div className="space-y-1.5">
                 <label htmlFor="email" className="block text-sm font-medium text-zinc-700">
                   Email
@@ -151,9 +178,6 @@ export function LoginView() {
           View the source on GitHub
         </a>
 
-        <p className="mt-4 text-center text-xs text-zinc-400">
-          Local demo account: see <code className="font-mono text-zinc-500">docs/authentication.md</code>
-        </p>
       </div>
     </div>
   );
