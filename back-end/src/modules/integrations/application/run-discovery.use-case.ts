@@ -21,7 +21,8 @@ const STEPS: [string, string][] = [
   ['publish_catalog', 'Validate and publish the catalog'],
 ];
 
-const OUTBOUND = /(send|export|report)/i;
+const OUTBOUND_WORDS = new Set(['send', 'export', 'report']);
+const DESTRUCTIVE_WORDS = new Set(['remove', 'delete']);
 /** Left in a published schema when it points to a definition the document does not contain. */
 const UNRESOLVED_SCHEMA = /"Reference to [A-Za-z0-9_]+"/;
 
@@ -187,8 +188,7 @@ export class RunDiscoveryUseCase {
   }
 
   private toAction(product: string, op: ExtractedOperation, enrichment: Enrichment | undefined): CatalogAction {
-    const destructive = op.method === 'DELETE' || enrichment?.effect === 'destructive' || /remove|delete/i.test(op.operationId);
-    const outbound = enrichment?.effect === 'outbound' || OUTBOUND.test(op.operationId.split('_').slice(1).join('_'));
+    const { destructive, outbound } = classifyEffect(op, enrichment?.effect);
     const enabled = !destructive && !outbound;
     return {
       id: stableActionId(op.operationId),
@@ -207,4 +207,27 @@ export class RunDiscoveryUseCase {
       ...(enabled ? {} : { disabledReason: destructive ? 'Destructive actions are not exposed in the MVP.' : 'Outbound actions (send/export) are not exposed in the MVP.' }),
     };
   }
+}
+
+/** The words of an operation id: "senders_getSenders" → ["senders", "get", "senders"]. */
+function wordsOf(operationId: string): string[] {
+  return operationId
+    .split(/_|(?=[A-Z])/)
+    .map((w) => w.toLowerCase())
+    .filter(Boolean);
+}
+
+/**
+ * Whether an operation deletes data or sends something out, from its method, the LLM's reading and
+ * whole words of its id. Whole words, because "getSenders" contains "send" but sends nothing. A GET
+ * only reads, so it is never outbound.
+ */
+export function classifyEffect(
+  op: Pick<ExtractedOperation, 'method' | 'operationId'>,
+  effect: 'read' | 'write' | 'destructive' | 'outbound' | undefined,
+): { destructive: boolean; outbound: boolean } {
+  const words = wordsOf(op.operationId);
+  const destructive = op.method === 'DELETE' || effect === 'destructive' || words.some((w) => DESTRUCTIVE_WORDS.has(w));
+  const outbound = op.method !== 'GET' && (effect === 'outbound' || words.some((w) => OUTBOUND_WORDS.has(w)));
+  return { destructive, outbound };
 }

@@ -12,6 +12,8 @@ const input = z.object({
   ctaText: z.string().describe('The call-to-action button text.'),
   ctaUrl: z.string().describe('The product link the button opens.'),
   targetListName: z.string().optional().describe('The contact list the user chose, if any.'),
+  senderName: z.string().min(1).describe('Name of an active sender of the account, as the product listed it.'),
+  senderEmail: z.email().describe('Email of that sender, exactly as the product listed it.'),
 });
 
 export type PresentedDraft = { ok: boolean; draft: CampaignDraft; issues: CopyIssue[] };

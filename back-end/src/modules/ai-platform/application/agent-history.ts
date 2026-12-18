@@ -15,6 +15,7 @@ export function toAgentHistory(messages: ChatMessage[]): { role: 'user' | 'assis
           [
             '[Campaign draft shown to the user]',
             `Name: ${d.name}`,
+            `From: ${d.senderName} <${d.senderEmail}>`,
             ...(d.targetListName ? [`Target list: ${d.targetListName}`] : []),
             `Subject: ${d.subject}`,
             `Preview text: ${d.previewText}`,

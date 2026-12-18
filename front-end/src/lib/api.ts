@@ -128,6 +128,8 @@ export type CampaignDraft = {
   ctaText: string;
   ctaUrl: string;
   targetListName?: string;
+  senderName?: string;
+  senderEmail?: string;
 };
 
 export type CopyIssue = { level: "error" | "warning"; field: string; message: string };

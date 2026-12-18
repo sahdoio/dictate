@@ -20,7 +20,7 @@ We considered a larger team: an orchestrator in front of a campaign strategist, 
 
 ### When we would add a specialist
 
-- **Tool selection degrades.** If evals show the operator picking the wrong action as the catalog grows (hundreds of actions instead of 32), split the operator by catalog category. Generate those operators from the catalog, as the tools are, rather than writing them by hand.
+- **Tool selection degrades.** If evals show the operator picking the wrong action as the catalog grows (hundreds of actions instead of 33), split the operator by catalog category. Generate those operators from the catalog, as the tools are, rather than writing them by hand.
 - **A role gets its own logic.** For example, an analytics specialist that compares campaigns and computes rates with business tools of its own.
 - **The evals say so.** Measure first: tool selection, argument fidelity and asking for missing details, before and after a split.
 

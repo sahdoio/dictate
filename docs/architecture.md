@@ -9,13 +9,13 @@ How Dictate works today, end to end: how actions are discovered, what the agents
 | Agents | **2**, declared as data (`AgentDefinition`) and built with LangChain.js `createAgent`: the **campaign strategist** talks to the user and supervises the **product operator**, which it calls as a tool (supervisor pattern). |
 | Other LLM calls | **1 non-agent step**: discovery asks the LLM (structured output, Zod) to name, describe, categorize and classify each API operation. It calls no tools. |
 | Model | Server-side only: `LLM_PROVIDER=openai`, `LLM_MODEL=gpt-4.1-mini`, temperature 0. |
-| Tools | Operator: generated from the catalog, **one tool per enabled action**, never hand-written. With the local Brevo catalog: **48 actions discovered, 32 enabled = 32 tools**. Strategist: **2 business tools** (`plan_offer`, `present_campaign_draft`, which runs the copy checks of `review_email_copy`) and the operator as a delegation tool. |
-| Tool mix (enabled) | Contacts 20 · Email campaigns 7 · Automation 4 · Account 1. HTTP: 19 GET, 8 POST, 5 PUT. No DELETE. |
-| Disabled actions | 16: destructive (delete…) and outbound (send campaign, send test, export, report, double opt-in). |
+| Tools | Operator: generated from the catalog, **one tool per enabled action**, never hand-written. With the local Brevo catalog: **48 actions discovered, 33 enabled = 33 tools**. Strategist: **2 business tools** (`plan_offer`, `present_campaign_draft`, which runs the copy checks of `review_email_copy`) and the operator as a delegation tool. |
+| Tool mix (enabled) | Contacts 20 · Email campaigns 7 · Automation 4 · Account 2. HTTP: 20 GET, 8 POST, 5 PUT. No DELETE. |
+| Disabled actions | 15: destructive (delete…) and outbound (send campaign, send test, export, report, double opt-in). Classified from the method, the LLM's reading and whole words of the operation id; a GET is never outbound. |
 | Public / private | 47 public, 1 private (`create_welcome_workflow`: captured from the dashboard, `POST workflow-apis.brevo.com/v1/workflow/create`, authenticated with the user's Brevo cookie). |
-| Verification status | **28 `reproduced` by a fresh agent** (`make replay`, evidence in `evidence/replay/`); the private action `observed` (captured; Brevo refuses the copied dashboard login outside its browser, HTTP 403); the rest `documented`. |
+| Verification status | **29 `reproduced` by a fresh agent** (`make replay`, evidence in `evidence/replay/`); the private action `observed` (captured; Brevo refuses the copied dashboard login outside its browser, HTTP 403); the rest `documented`. |
 | RAG / vector search | **None**, on purpose. The agents read live data through tools; there is no knowledge base that would justify embeddings yet. |
-| Evals | **None yet** (issue #13). Unit tests (30) and e2e tests against PostgreSQL (14) cover the plumbing, not model quality. |
+| Evals | **None yet** (issue #13). Unit tests (33) and e2e tests against PostgreSQL (14) cover the plumbing, not model quality. |
 | Observability | Structured logs (pino), traces (OpenTelemetry → Collector → Jaeger), and an append-only `audit_events` table, all correlated by request id and trace id. |
 
 The counts come from `back-end/data/catalog.json`, which each discovery run regenerates.
@@ -111,7 +111,7 @@ sequenceDiagram
     Chat->>Strategist: last 20 messages (with the cards they showed) + plan_offer, present_campaign_draft, product_operator
     Strategist->>LLM: messages + tool schemas
     LLM-->>Strategist: business tool calls, or a delegation
-    Strategist->>Agent: product_operator(task), clean context + 32 catalog tools
+    Strategist->>Agent: product_operator(task), clean context + 33 catalog tools
     loop up to 8 tool calls per turn (all agents), 120 s
       Agent->>LLM: messages + tool schemas
       LLM-->>Agent: tool call (action id + arguments)

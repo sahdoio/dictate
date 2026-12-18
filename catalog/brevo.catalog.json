@@ -1,12 +1,12 @@
 {
   "product": "brevo",
-  "generatedAt": "2026-12-17T22:57:00.797Z",
+  "generatedAt": "2026-12-18T12:42:27.549Z",
   "actions": [
     {
       "id": "create_attribute",
       "product": "brevo",
-      "name": "Create contact attribute",
-      "description": "Create a new attribute for contacts by specifying the category, name, type, and value. Use this to add custom data fields to your contacts.",
+      "name": "Create a contact attribute",
+      "description": "Use this action to define a new attribute for contacts, such as a custom field or characteristic. You need to specify the attribute category, name, type, and optionally set enumeration values, recurring status, multi-category options, and a default value.",
       "category": "Contacts",
       "classification": "public",
       "auth": {
@@ -144,8 +144,8 @@
     {
       "id": "update_attribute",
       "product": "brevo",
-      "name": "Update contact attribute",
-      "description": "Modify an existing contact attribute by providing its category and name along with new values or options. Use this to keep contact data attributes current.",
+      "name": "Update a contact attribute",
+      "description": "Modify an existing contact attribute's details like its enumeration options, multi-category settings, or default value by specifying the attribute category and name.",
       "category": "Contacts",
       "classification": "public",
       "auth": {
@@ -255,8 +255,8 @@
     {
       "id": "delete_attribute",
       "product": "brevo",
-      "name": "Delete contact attribute",
-      "description": "Remove a specific attribute from your contacts by specifying its category and name. Use this to clean up or remove outdated contact data fields.",
+      "name": "Delete a contact attribute",
+      "description": "Remove a specific attribute from your contacts by providing its category and name. This permanently deletes the attribute and its data.",
       "category": "Contacts",
       "classification": "public",
       "auth": {
@@ -322,7 +322,7 @@
       "id": "get_attributes",
       "product": "brevo",
       "name": "List all contact attributes",
-      "description": "Retrieve a list of all contact attributes available in your account. Use this to review or manage the data fields associated with your contacts.",
+      "description": "Retrieve a complete list of all defined contact attributes to understand what data points are available for your contacts.",
       "category": "Contacts",
       "classification": "public",
       "auth": {
@@ -424,8 +424,8 @@
     {
       "id": "delete_multi_attribute_options",
       "product": "brevo",
-      "name": "Delete multiple-choice attribute option",
-      "description": "Remove a specific option from a multiple-choice contact attribute by specifying the attribute type, name, and option. Use this to update or simplify attribute choices.",
+      "name": "Delete a multiple-choice attribute option",
+      "description": "Remove a specific option from a multiple-choice contact attribute by specifying the attribute type, attribute name, and the option to delete.",
       "category": "Contacts",
       "classification": "public",
       "auth": {
@@ -496,7 +496,7 @@
       "id": "get_lists",
       "product": "brevo",
       "name": "Get all contact lists",
-      "description": "Retrieve all contact lists with options to limit, offset, and sort the results. Use this to view and manage your contact groupings.",
+      "description": "Fetch all your contact lists with options to limit, offset, and sort the results for better management and overview.",
       "category": "Contacts",
       "classification": "public",
       "auth": {
@@ -624,8 +624,8 @@
     {
       "id": "create_list",
       "product": "brevo",
-      "name": "Create a contact list",
-      "description": "Create a new contact list by providing a folder ID and list name. Use this to organize contacts into meaningful groups for campaigns.",
+      "name": "Create a new contact list",
+      "description": "Create a new list to organize your contacts by providing a folder ID to place it in and a name for the list.",
       "category": "Contacts",
       "classification": "public",
       "auth": {
@@ -695,8 +695,8 @@
     {
       "id": "get_list",
       "product": "brevo",
-      "name": "Get contact list details",
-      "description": "Retrieve detailed information about a specific contact list by its ID, optionally filtered by date range. Use this to analyze or manage list contents.",
+      "name": "Get details of a contact list",
+      "description": "Retrieve detailed information about a specific contact list, including its contacts and activity within a date range, by specifying the list ID and optional start and end dates.",
       "category": "Contacts",
       "classification": "public",
       "auth": {
@@ -942,7 +942,7 @@
       "id": "update_list",
       "product": "brevo",
       "name": "Update a contact list",
-      "description": "Modify an existing contact list's folder or name by specifying its ID and new details. Use this to reorganize or rename your contact lists.",
+      "description": "Change the name or folder location of an existing contact list by providing its ID along with the new folder ID and/or name.",
       "category": "Contacts",
       "classification": "public",
       "auth": {
@@ -1012,7 +1012,7 @@
       "id": "delete_list",
       "product": "brevo",
       "name": "Delete a contact list",
-      "description": "Remove a contact list permanently by specifying its ID. Use this to clean up unused or obsolete contact lists.",
+      "description": "Permanently remove a contact list by specifying its ID. This deletes the list and its associations.",
       "category": "Contacts",
       "classification": "public",
       "auth": {
@@ -1062,8 +1062,8 @@
     {
       "id": "get_contacts_from_list",
       "product": "brevo",
-      "name": "Get contacts in a list",
-      "description": "Retrieve contacts belonging to a specific list with options to filter by modification date, limit, offset, and sort. Use this to view or manage contacts within a list.",
+      "name": "Get contacts from a list",
+      "description": "Retrieve contacts that belong to a specific list, with options to filter by modification date, limit, offset, and sort order.",
       "category": "Contacts",
       "classification": "public",
       "auth": {
@@ -1242,8 +1242,8 @@
     {
       "id": "remove_contact_from_list",
       "product": "brevo",
-      "name": "Remove contact from list",
-      "description": "Delete a contact from a specific list by providing the list ID and contact details. Use this to manage list membership and keep lists accurate.",
+      "name": "Remove a contact from a list",
+      "description": "Delete one or more contacts from a specified list by providing the list ID and contact details in the request body.",
       "category": "Contacts",
       "classification": "public",
       "auth": {
@@ -1364,8 +1364,8 @@
     {
       "id": "add_contact_to_list",
       "product": "brevo",
-      "name": "Add contacts to a list",
-      "description": "Add existing contacts to a specified list by providing the list ID and contact information. Use this to grow or update your contact groups.",
+      "name": "Add existing contacts to a list",
+      "description": "Add one or more existing contacts to a specified list by providing the list ID and contact details in the request body.",
       "category": "Contacts",
       "classification": "public",
       "auth": {
@@ -1509,7 +1509,7 @@
       "id": "get_folders",
       "product": "brevo",
       "name": "Get all contact folders",
-      "description": "Retrieve all folders that organize your contact lists, with options to limit, offset, and sort. Use this to manage your folder structure.",
+      "description": "Retrieve all folders used to organize your contact lists, with options to limit, offset, and sort the results.",
       "category": "Contacts",
       "classification": "public",
       "auth": {
@@ -1631,7 +1631,7 @@
       "id": "create_folder",
       "product": "brevo",
       "name": "Create a contact folder",
-      "description": "Create a new folder for organizing contact lists by specifying a folder name. Use this to better structure your contact management.",
+      "description": "Create a new folder to organize your contact lists by specifying a folder name.",
       "category": "Contacts",
       "classification": "public",
       "auth": {
@@ -1689,8 +1689,8 @@
     {
       "id": "get_folder",
       "product": "brevo",
-      "name": "Get folder details",
-      "description": "Retrieve details about a specific contact folder by its ID. Use this to review folder contents or settings.",
+      "name": "Get details of a contact folder",
+      "description": "Retrieve detailed information about a specific contact folder by providing its folder ID.",
       "category": "Contacts",
       "classification": "public",
       "auth": {
@@ -1775,7 +1775,7 @@
       "id": "update_folder",
       "product": "brevo",
       "name": "Update a contact folder",
-      "description": "Modify the name of an existing contact folder by specifying its ID and new name. Use this to rename or reorganize your folders.",
+      "description": "Change the name of an existing contact folder by specifying its ID and the new name.",
       "category": "Contacts",
       "classification": "public",
       "auth": {
@@ -1836,7 +1836,7 @@
       "id": "delete_folder",
       "product": "brevo",
       "name": "Delete a contact folder",
-      "description": "Delete a contact folder and all its contained lists by specifying the folder ID. Use this to remove entire sections of your contact organization.",
+      "description": "Permanently delete a contact folder and all the lists it contains by specifying the folder ID.",
       "category": "Contacts",
       "classification": "public",
       "auth": {
@@ -1886,8 +1886,8 @@
     {
       "id": "get_folder_lists",
       "product": "brevo",
-      "name": "Get lists in a folder",
-      "description": "Retrieve all contact lists within a specific folder, with options to limit, offset, and sort. Use this to manage lists grouped under a folder.",
+      "name": "Get lists in a contact folder",
+      "description": "Retrieve all contact lists contained within a specific folder, with options to limit, offset, and sort the results.",
       "category": "Contacts",
       "classification": "public",
       "auth": {
@@ -2020,7 +2020,7 @@
       "id": "get_contacts",
       "product": "brevo",
       "name": "Get all contacts",
-      "description": "Retrieve all contacts with options to filter by creation or modification date, IDs, segments, lists, and other filters. Use this to access and manage your entire contact database.",
+      "description": "Fetch all contacts with options to filter by creation or modification dates, IDs, segment, list membership, and other filters, including pagination and sorting.",
       "category": "Contacts",
       "classification": "public",
       "auth": {
@@ -2239,7 +2239,7 @@
       "id": "create_contact",
       "product": "brevo",
       "name": "Add a new contact",
-      "description": "Use this action to add a new contact to your database by providing key details like email, attributes, and list memberships. It returns the created contact's information.",
+      "description": "Use this action to add a new contact to your database by providing essential details like email, attributes, and list memberships. It returns the created contact's information.",
       "category": "Contacts",
       "classification": "public",
       "auth": {
@@ -2401,8 +2401,8 @@
     {
       "id": "create_doi_contact",
       "product": "brevo",
-      "name": "Add a contact with double opt-in",
-      "description": "Create a new contact using a double opt-in process to ensure consent, requiring email and optional list selections. Returns confirmation of contact creation.",
+      "name": "Add a contact via Double Opt-In",
+      "description": "Create a contact using the Double Opt-In process by supplying the email, consent tracking, and optional list inclusions or exclusions. This ensures compliance and returns the contact details.",
       "category": "Contacts",
       "classification": "public",
       "auth": {
@@ -2535,7 +2535,7 @@
       "id": "get_contact_info",
       "product": "brevo",
       "name": "Retrieve contact details",
-      "description": "Fetch detailed information about a specific contact using their identifier, with optional date filters for activity. Returns contact profile and activity data.",
+      "description": "Fetch detailed information about a specific contact by providing their identifier and optional date range. Returns comprehensive contact data.",
       "category": "Contacts",
       "classification": "public",
       "auth": {
@@ -2893,7 +2893,7 @@
       "id": "update_contact",
       "product": "brevo",
       "name": "Update contact information",
-      "description": "Modify existing contact details such as email preferences, attributes, and list memberships by specifying the contact identifier. Returns updated contact data.",
+      "description": "Modify an existing contact's details such as email preferences, attributes, and list memberships by specifying their identifier. Returns the updated contact data.",
       "category": "Contacts",
       "classification": "public",
       "auth": {
@@ -3140,8 +3140,8 @@
     {
       "id": "get_contact_stats",
       "product": "brevo",
-      "name": "Get contact email campaign stats",
-      "description": "Retrieve statistics on email campaigns sent to a specific contact within an optional date range. Returns engagement metrics for that contact.",
+      "name": "Get contact's email campaign statistics",
+      "description": "Retrieve performance statistics of email campaigns sent to a specific contact within an optional date range. Returns campaign engagement metrics.",
       "category": "Contacts",
       "classification": "public",
       "auth": {
@@ -3457,7 +3457,7 @@
       "id": "get_segments",
       "product": "brevo",
       "name": "List all contact segments",
-      "description": "Get a list of all contact segments available in your account, with options to limit, offset, and sort the results. Returns segment details.",
+      "description": "Obtain a list of all contact segments available in your account, with options to limit, offset, and sort the results. Returns segment details.",
       "category": "Contacts",
       "classification": "public",
       "auth": {
@@ -3571,7 +3571,7 @@
       "id": "request_contact_export",
       "product": "brevo",
       "name": "Export contacts data",
-      "description": "Export contacts based on custom filters and attribute selections. You can disable notifications and specify a URL to receive export status updates. Returns export job details.",
+      "description": "Export contacts based on custom filters and attribute selections. You can choose to receive notifications upon completion. Returns export status and data link.",
       "category": "Contacts",
       "classification": "public",
       "auth": {
@@ -3763,7 +3763,7 @@
       "id": "import_contacts",
       "product": "brevo",
       "name": "Import contacts in bulk",
-      "description": "Upload contacts via file or JSON to add or update your database, with options for list assignments and consent groups. Returns import job status.",
+      "description": "Upload contacts in bulk via file or JSON, specifying list assignments and consent groups. Optionally update existing contacts. Returns import status.",
       "category": "Contacts",
       "classification": "public",
       "auth": {
@@ -3949,7 +3949,7 @@
       "id": "get_email_campaigns",
       "product": "brevo",
       "name": "List all email campaigns",
-      "description": "Retrieve all your created email campaigns with filtering options by type, status, date range, and pagination. Returns campaign summaries.",
+      "description": "Retrieve all your created email campaigns with filtering options by type, status, date range, and more. Returns campaign summaries.",
       "category": "Email campaigns",
       "classification": "public",
       "auth": {
@@ -4394,7 +4394,7 @@
       "id": "create_email_campaign",
       "product": "brevo",
       "name": "Create a new email campaign",
-      "description": "Set up a new email campaign by specifying details like subject, content, recipients, scheduling, and tracking parameters. Returns the created campaign info.",
+      "description": "Design and create a new email campaign by specifying content, recipients, scheduling, and tracking parameters. Returns the created campaign details.",
       "category": "Email campaigns",
       "classification": "public",
       "auth": {
@@ -5658,7 +5658,7 @@
       "id": "update_email_campaign",
       "product": "brevo",
       "name": "Update an existing email campaign",
-      "description": "Modify the settings and content of an existing email campaign using its ID. Returns the updated campaign details.",
+      "description": "Modify the details of an existing email campaign including content, recipients, and scheduling by specifying the campaign ID. Returns updated campaign info.",
       "category": "Email campaigns",
       "classification": "public",
       "auth": {
@@ -6099,7 +6099,7 @@
       "id": "delete_email_campaign",
       "product": "brevo",
       "name": "Delete an email campaign",
-      "description": "Remove an email campaign permanently by specifying its ID. This action deletes all associated campaign data.",
+      "description": "Permanently remove an email campaign from your account by providing its ID. This action deletes all associated campaign data.",
       "category": "Email campaigns",
       "classification": "public",
       "auth": {
@@ -6150,7 +6150,7 @@
       "id": "send_email_campaign_now",
       "product": "brevo",
       "name": "Send email campaign immediately",
-      "description": "Trigger the immediate sending of a specified email campaign to its recipients. Requires the campaign ID. Returns sending status.",
+      "description": "Trigger the immediate sending of a specified email campaign by its ID. Use this to launch campaigns without delay.",
       "category": "Email campaigns",
       "classification": "public",
       "auth": {
@@ -6201,7 +6201,7 @@
       "id": "send_test_email",
       "product": "brevo",
       "name": "Send test email for campaign",
-      "description": "Send a test version of an email campaign to specified email addresses to preview content before full launch. Requires campaign ID and test emails.",
+      "description": "Send a test version of an email campaign to specified email addresses to preview content and formatting before full launch.",
       "category": "Email campaigns",
       "classification": "public",
       "auth": {
@@ -6264,7 +6264,7 @@
       "id": "update_campaign_status",
       "product": "brevo",
       "name": "Change email campaign status",
-      "description": "Update the status of an email campaign (e.g., draft, sent) by providing its ID and new status. Returns updated campaign status.",
+      "description": "Update the status of an email campaign (e.g., draft, sent) by providing its ID and desired status. Returns updated campaign status.",
       "category": "Email campaigns",
       "classification": "public",
       "auth": {
@@ -6333,8 +6333,8 @@
     {
       "id": "get_shared_template_url",
       "product": "brevo",
-      "name": "Get shared template link",
-      "description": "Retrieve a public URL to share the email campaign's template for review or collaboration. Requires campaign ID.",
+      "name": "Get shared template URL",
+      "description": "Retrieve a public URL to share the email campaign's template for review or collaboration by providing the campaign ID.",
       "category": "Email campaigns",
       "classification": "public",
       "auth": {
@@ -6396,7 +6396,7 @@
       "id": "email_export_recipients",
       "product": "brevo",
       "name": "Export email campaign recipients",
-      "description": "Export the list of recipients for a specific email campaign, with options to notify via URL when export is ready. Requires campaign ID.",
+      "description": "Export the list of recipients for a specific email campaign and receive a notification upon completion. Requires campaign ID and recipient type.",
       "category": "Email campaigns",
       "classification": "public",
       "auth": {
@@ -6483,8 +6483,8 @@
     {
       "id": "send_report",
       "product": "brevo",
-      "name": "Send campaign performance report",
-      "description": "Email the performance report of a specific campaign to a designated email address in the preferred language. Requires campaign ID and recipient email.",
+      "name": "Send email campaign report",
+      "description": "Send the performance report of a specific email campaign to a designated email address in the preferred language.",
       "category": "Email campaigns",
       "classification": "public",
       "auth": {
@@ -6579,7 +6579,7 @@
       "id": "get_ab_test_campaign_result",
       "product": "brevo",
       "name": "Retrieve A/B Test Email Campaign Results",
-      "description": "Use this action to get detailed results of an A/B test email campaign by providing the campaign ID. It returns performance metrics that help you understand which version performed better.",
+      "description": "Use this action to get the performance results of an A/B test email campaign by providing the campaign ID. It returns detailed insights to help you understand which version performed better.",
       "category": "Email campaigns",
       "classification": "public",
       "auth": {
@@ -6808,8 +6808,8 @@
     {
       "id": "upload_image_to_gallery",
       "product": "brevo",
-      "name": "Upload Image to Account Gallery",
-      "description": "Upload an image to your account's image gallery by specifying the image URL and a name. This makes the image available for use in your email campaigns and marketing materials.",
+      "name": "Upload Image to Email Gallery",
+      "description": "Upload an image to your account's image gallery by specifying the image URL and a name. This image can then be used in your email campaigns.",
       "category": "Email campaigns",
       "classification": "public",
       "auth": {
@@ -6874,7 +6874,7 @@
       "id": "list_workflows",
       "product": "brevo",
       "name": "List Automation Workflows",
-      "description": "Retrieve a list of your automation workflows with optional filters like name, status, and trigger types. Useful for managing and reviewing your marketing automation setups.",
+      "description": "Retrieve a list of your automation workflows filtered by name, status, trigger types, and pagination options. Helps you manage and review your marketing automations.",
       "category": "Automation",
       "classification": "public",
       "auth": {
@@ -6996,7 +6996,7 @@
       "id": "get_workflow",
       "product": "brevo",
       "name": "Get Automation Workflow Details",
-      "description": "Get detailed information about a specific automation workflow by providing its ID and optional format. Helps you review the setup and configuration of your marketing automations.",
+      "description": "Get detailed information about a specific automation workflow by providing its ID and optional format. Useful for reviewing workflow setup and configuration.",
       "category": "Automation",
       "classification": "public",
       "auth": {
@@ -7262,8 +7262,8 @@
     {
       "id": "get_workflow_metrics",
       "product": "brevo",
-      "name": "Get Automation Workflow Performance Metrics",
-      "description": "Obtain performance metrics for a specific automation workflow over a selected date range. Use this to analyze the effectiveness of your automated marketing campaigns.",
+      "name": "Get Automation Workflow Metrics",
+      "description": "Obtain performance metrics for a specific automation workflow over a selected date range. Use this to analyze the effectiveness of your automated marketing efforts.",
       "category": "Automation",
       "classification": "public",
       "auth": {
@@ -7611,8 +7611,8 @@
     {
       "id": "get_senders",
       "product": "brevo",
-      "name": "Retrieve Email Sender Information",
-      "description": "Get details about your email senders by filtering with IP address or domain. Useful for managing and verifying sender identities to ensure email deliverability.",
+      "name": "Retrieve Email Senders",
+      "description": "Get a list of email senders filtered by IP address or domain. Useful for managing and verifying sender identities associated with your account.",
       "category": "Account",
       "classification": "public",
       "auth": {
@@ -7701,16 +7701,18 @@
         }
       ],
       "verification": {
-        "status": "documented"
+        "status": "reproduced",
+        "evidence": "evidence/replay/replay_785a645b9a13/summary.md",
+        "verifiedAt": "2026-12-18T12:43:35.237Z",
+        "note": "Replayed by a fresh agent (conversation conv_354655b7f8aa). get_senders listed 1 sender(s)"
       },
-      "enabled": false,
-      "disabledReason": "Outbound actions (send/export) are not exposed in the MVP."
+      "enabled": true
     },
     {
       "id": "get_account",
       "product": "brevo",
       "name": "Get Account Details",
-      "description": "Retrieve comprehensive details about your account. Use this to review your account settings and status.",
+      "description": "Retrieve detailed information about your account. No inputs required. Use this to review your account settings and status.",
       "category": "Account",
       "classification": "public",
       "auth": {
@@ -8042,7 +8044,7 @@
       "verification": {
         "status": "observed",
         "evidence": "evidence/create_welcome_workflow/capture.md",
-        "note": "Captured from the dashboard template gallery (Automations → Create an automation → Welcome message)."
+        "note": "Captured from the dashboard template gallery (Automations → Create an automation → Welcome message). Not reproduced from Dictate: Brevo refused a freshly copied dashboard login outside its browser (HTTP 403) and signed that browser out."
       },
       "enabled": true
     }

@@ -496,6 +496,11 @@ function DraftCard({ draft, issues, actions }: { draft: CampaignDraft; issues: C
         </span>
       </div>
       <div className="border-b border-zinc-100 px-4 py-3">
+        {draft.senderEmail && (
+          <p className="mb-1 truncate text-xs text-zinc-500">
+            From <span className="font-medium text-zinc-700">{draft.senderName}</span> &lt;{draft.senderEmail}&gt;
+          </p>
+        )}
         <p className="text-[15px] font-semibold text-zinc-900">{draft.subject}</p>
         <p className="mt-0.5 text-xs text-zinc-500">{draft.previewText}</p>
       </div>

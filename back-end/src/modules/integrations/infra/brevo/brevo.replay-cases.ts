@@ -53,6 +53,16 @@ export const brevoReplayCases: ReplayCase[] = [
     },
   },
 
+  {
+    actionId: 'get_senders',
+    prompt: 'List the senders of my Brevo account and say which ones are active.',
+    verify: async (read) => {
+      const res = await read('get_senders', {});
+      const senders = (res.data as Json | null)?.senders;
+      return res.ok && Array.isArray(senders) ? ok(`get_senders listed ${senders.length} sender(s)`) : fail(`get_senders failed: ${res.ok ? 'no senders array' : res.message}`);
+    },
+  },
+
   // ---- folders
   { actionId: 'get_folders', prompt: 'List my contact folders.' },
   {
