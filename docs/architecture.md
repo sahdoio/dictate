@@ -89,6 +89,8 @@ The run is asynchronous; the UI polls its steps. Each step is a span in Jaeger, 
 
 ## 2. The agents and a chat turn
 
+See [Agent architecture and communication](agents.md) for the runtime implementation, delegation contract and a worked example.
+
 ```mermaid
 sequenceDiagram
   autonumber
@@ -207,6 +209,7 @@ Copy a `trace_id` from an audit row into Jaeger to see the full timeline of that
 ## 7. Not in the system yet
 
 - RAG, embeddings or a vector store.
+- More specialist agents (contacts, analytics) or a routing orchestrator: deliberately left out until evals or new business logic justify them. See [Why two agents, and not more](agents.md#why-two-agents-and-not-more).
 - Brevo's official MCP server as a second integration path (#9).
 - Voice input (#10), sending campaigns with approval (#11), sign-up (#12), other model providers (#14).
 - A reproduced private action: the action, its capture and its independent check exist; Brevo blocks the copied dashboard login from the server. The next step is to run it inside the user's own browser session.
