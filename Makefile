@@ -78,6 +78,16 @@ env: ## Create .env from .env.example when missing and generate empty secrets
 		fi; \
 	done
 	@grep -qE '^OPENAI_API_KEY=.+' .env || echo "\033[33mOPENAI_API_KEY is empty in .env: the chat and the LLM step of discovery need it.\033[0m"
+	@# A URL that points at localhost on a port other than its port variable is a leftover from a
+	@# .env written before URLs were derived: it would silently override the port (e.g. CORS breaks).
+	@for pair in FRONTEND_ORIGIN:WEB_PORT:3000 NEXT_PUBLIC_API_URL:PORT:4001 DATABASE_URL:POSTGRES_PORT:5442 \
+		TEST_DATABASE_URL:POSTGRES_PORT:5442 OTEL_EXPORTER_OTLP_ENDPOINT:OTEL_COLLECTOR_PORT:4319; do \
+		url=$${pair%%:*}; rest=$${pair#*:}; var=$${rest%%:*}; default=$${rest#*:}; \
+		eval "value=\$${$$url:-}"; eval "port=\$${$$var:-$$default}"; \
+		case "$$value" in *localhost:*|*127.0.0.1:*) case "$$value" in *:"$$port"/*|*:"$$port") ;; \
+			*) printf "\033[33m.env sets %s to another localhost port than %s=%s. Comment that line out so it follows the port.\033[0m\n" "$$url" "$$var" "$$port";; \
+		esac;; esac; \
+	done
 
 up: env ## Start PostgreSQL, the OpenTelemetry Collector and Jaeger (waits until healthy)
 	$(DC) up -d --wait
