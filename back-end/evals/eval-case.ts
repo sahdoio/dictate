@@ -1,0 +1,38 @@
+import type { ProductRequest, ProductResponse } from '#modules/integrations/application/ports/product-http-client.port';
+import type { ChatArtifact } from '#modules/ai-platform/domain/chat-artifact';
+import type { ChatMessage, ToolCallRecord } from '#modules/ai-platform/domain/conversation.entity';
+
+/** A request the agents made to the product double, with its path and parsed body. */
+export type RecordedRequest = { method: string; host: string; path: string; body: Record<string, unknown>; status: number };
+
+/** One route of the product double: the first route whose method and path match answers. */
+export type ProductRoute = {
+  method: string;
+  path: string | RegExp;
+  respond: (request: ProductRequest) => ProductResponse;
+};
+
+export type Turn = { user: string; reply: ChatMessage; requests: RecordedRequest[] };
+
+export type CheckResult = { pass: boolean; detail: string };
+
+/** A named, objective check over the whole conversation. */
+export type Check = { name: string; run: (turns: Turn[]) => CheckResult };
+
+/**
+ * A scripted conversation with the real agents against a product double. Turns are sent in
+ * order; the checks read what the agents asked the product to do and what they answered.
+ */
+export type EvalCase = {
+  id: string;
+  /** What the case proves, in one line. */
+  title: string;
+  turns: string[];
+  /** Routes for this case; they take precedence over the default fixture. */
+  routes?: ProductRoute[];
+  checks: Check[];
+};
+
+export const toolCalls = (turn: Turn): ToolCallRecord[] => turn.reply.toolCalls ?? [];
+export const artifacts = (turn: Turn): ChatArtifact[] => toolCalls(turn).flatMap((c) => (c.artifact ? [c.artifact] : []));
+export const writes = (turn: Turn): RecordedRequest[] => turn.requests.filter((r) => r.method !== 'GET');

@@ -10,6 +10,7 @@ Dictate identifies a SaaS product from its URL, connects to your account, discov
 
 - [Architecture: agent, tools, discovery, persistence, observability](docs/architecture.md)
 - [Agent architecture and communication](docs/agents.md)
+- [Agent evals: cases, checks and how to run them](docs/evals.md)
 - [The Brevo catalog with its replay status](catalog/README.md) and [fresh-agent replay evidence](evidence/replay/)
 - [Manual test plan: what is verified and what is left, including the private action](docs/test-plan.md)
 - [Product spec](docs/spec.md)

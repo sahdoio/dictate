@@ -24,7 +24,7 @@ ARGS := $(filter-out $(firstword $(MAKECMDGOALS)),$(MAKECMDGOALS))
 .PHONY: log logs-api logs-api-errors traces replay catalog-export
 .PHONY: help go go-local go-hard env app-logs up down restart ps logs setup dev api web \
 	db-migrate db-revert db-status db-seed db-reset db-migration db-shell \
-	test test-unit test-e2e lint typecheck build clean
+	test test-unit test-e2e evals lint typecheck build clean
 
 help: ## Show this help
 	@printf "\nUsage: make <target> [args]\n\n"
@@ -142,6 +142,9 @@ test-unit: ## Run the API unit tests
 
 test-e2e: up ## Run the API e2e tests against PostgreSQL (database dictate_test)
 	$(API) test:e2e
+
+evals: ## Run the agent evals: real model, Brevo double (ONLY=offer_to_draft REPEAT=3)
+	EVAL_ONLY=$(ONLY) EVAL_REPEAT=$(or $(REPEAT),3) $(API) evals
 
 lint: ## Lint every workspace
 	pnpm lint

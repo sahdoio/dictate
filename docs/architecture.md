@@ -15,7 +15,7 @@ How Dictate works today, end to end: how actions are discovered, what the agents
 | Public / private | 47 public, 1 private (`create_welcome_workflow`: captured from the dashboard, `POST workflow-apis.brevo.com/v1/workflow/create`, authenticated with the user's Brevo cookie). |
 | Verification status | **29 `reproduced` by a fresh agent** (`make replay`, evidence in `evidence/replay/`); the private action `observed` (captured; Brevo refuses the copied dashboard login outside its browser, HTTP 403); the rest `documented`. |
 | RAG / vector search | **None**, on purpose. The agents read live data through tools; there is no knowledge base that would justify embeddings yet. |
-| Evals | **None yet** (issue #13). Unit tests (33) and e2e tests against PostgreSQL (14) cover the plumbing, not model quality. |
+| Evals | **10 agent eval cases** (`make evals`, real model, Brevo double), reported as a pass rate per case. Unit tests (35) and e2e tests against PostgreSQL (14) cover the plumbing. See [Agent evals](evals.md). |
 | Observability | Structured logs (pino), traces (OpenTelemetry → Collector → Jaeger), and an append-only `audit_events` table, all correlated by request id and trace id. |
 
 The counts come from `back-end/data/catalog.json`, which each discovery run regenerates.
@@ -204,7 +204,7 @@ Copy a `trace_id` from an audit row into Jaeger to see the full timeline of that
 - **Unit** (`make test-unit`): OpenAPI parsing, logger redaction, audit redaction.
 - **E2E** (`make test-e2e`, real PostgreSQL): auth, URL resolution, conversation persistence and order, audit events of a turn, the append-only trigger.
 - **Fresh-agent replay** (`make replay`): every replay case runs in a new conversation through the real chat, model and Brevo account; an action is marked `reproduced` only when the agent called it successfully and an independent public read confirms it. Evidence in `evidence/replay/`.
-- **Evals: not implemented.** Planned (issue #13): fixed chat cases checking tool selection, argument fidelity (names, emails, list), asking when data is missing, invalid credential, unknown list and partial failure, with doubles for Brevo and runs against a test account.
+- **Agent evals** (`make evals`): 10 scripted conversations with the real agents and model against a Brevo double: tool and list selection, argument fidelity (email, list, price, discount, deadline, link, sender), asking when data is missing or ambiguous, refusing to send, invalid credential, partial failure and the blocked private action. Pass rate per case over repeated runs. See [Agent evals](evals.md).
 
 ## 7. Not in the system yet
 

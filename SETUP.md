@@ -64,6 +64,7 @@ Then sign in with the default local user (see [docs/authentication.md](docs/auth
 | `make db-shell` | Open `psql` on the development database |
 | `make catalog-export` | Copy the published catalog into `catalog/brevo.catalog.json` |
 | `make replay` | Replay the catalog with a fresh agent per action and mark what it reproduced (`ONLY=get_lists,create_list` for some actions); evidence in `evidence/replay/` |
+| `make evals` | Run the agent evals: real model, Brevo double, 3 runs per case (`ONLY=offer_to_draft REPEAT=5`); report in `evidence/evals/`. See [docs/evals.md](docs/evals.md) |
 | `make test` | Unit tests + e2e tests (the e2e suite uses the real PostgreSQL, database `dictate_test`) |
 | `make log` | Follow the API log file live, pretty printed (see [Logs](#logs)); `make logs-api` is the same |
 | `make logs-api-errors` | Last warnings and errors from the API log |
