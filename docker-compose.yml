@@ -31,6 +31,10 @@ services:
       # Inside the network the API reaches the other containers by service name.
       DATABASE_URL: postgresql://${POSTGRES_USER:-dictate}:${POSTGRES_PASSWORD:-dictate}@postgres:5432/${POSTGRES_DB:-dictate}
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      # The API listens on the same port it is published on.
+      PORT: ${PORT:-4001}
+      # The browser calls the API from the web app's host port.
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:${WEB_PORT:-3000}}
     command:
       - sh
       - -c
@@ -49,8 +53,11 @@ services:
     <<: *node-app
     container_name: dictate-web
     command: ['pnpm', '--filter', 'front-end', 'exec', 'next', 'dev', '--port', '3000', '--hostname', '0.0.0.0']
+    environment:
+      # The browser reaches the API on its host port.
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:${PORT:-4001}/api}
     ports:
-      - '3000:3000'
+      - '${WEB_PORT:-3000}:3000'
     depends_on:
       deps:
         condition: service_completed_successfully

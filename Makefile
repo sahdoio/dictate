@@ -11,6 +11,13 @@
 -include .env
 export
 
+# Host ports (override any of them in .env). URLs that depend on them are derived.
+WEB_PORT ?= 3000
+PORT ?= 4001
+JAEGER_UI_PORT ?= 16687
+NEXT_PUBLIC_API_URL ?= http://localhost:$(PORT)/api
+export WEB_PORT PORT NEXT_PUBLIC_API_URL
+
 DC  := docker compose --file docker-compose.yml
 APP := $(DC) --profile app
 API := pnpm --filter back-end
@@ -47,7 +54,7 @@ help: ## Show this help
 
 go: env ## Start everything in Docker: infra, deps, migrations, seed, API + web (then follow logs)
 	$(APP) up -d --build
-	@printf "\nWeb: http://localhost:3000   API: http://localhost:$${PORT:-4001}/api   Jaeger: http://localhost:$${JAEGER_UI_PORT:-16687}\n"
+	@printf "\nWeb: http://localhost:$(WEB_PORT)   API: http://localhost:$(PORT)/api   Jaeger: http://localhost:$(JAEGER_UI_PORT)\n"
 	@printf "Following the logs. Ctrl+C stops following; the stack keeps running (make down stops it).\n\n"
 	$(APP) logs -f --tail=20 deps api web
 
