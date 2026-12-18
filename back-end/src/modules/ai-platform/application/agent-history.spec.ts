@@ -19,7 +19,7 @@ describe('toAgentHistory', () => {
             artifact: {
               type: 'campaign_draft',
               issues: [],
-              draft: { name: 'Sneakers', subject: 'Ends Dec 20', previewText: 'p', body: 'b', ctaText: 'Shop', ctaUrl: 'https://x.test' },
+              draft: { name: 'Sneakers', subject: 'Ends Dec 20', previewText: 'p', body: 'b', ctaText: 'Shop', ctaUrl: 'https://x.test', senderName: 'Shop', senderEmail: 'hi@x.test' },
             },
           },
         ],
@@ -28,6 +28,7 @@ describe('toAgentHistory', () => {
     expect(history[0].content).toBe('Sneakers, 20% off until Sunday');
     expect(history[1].content).toContain('The draft is ready.\n\n[Campaign draft shown to the user]');
     expect(history[1].content).toContain('Subject: Ends Dec 20');
+    expect(history[1].content).toContain('From: Shop <hi@x.test>');
     expect(history[1].content).toContain('Call to action: Shop → https://x.test');
   });
 });

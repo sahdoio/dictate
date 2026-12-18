@@ -50,7 +50,10 @@ describe('presentCampaignDraft', () => {
       body: 'We have 40 pairs of our best sneakers at 20% off until Sunday.\n\nGrab yours before they are gone.',
       ctaText: 'Shop the sneakers',
       ctaUrl: 'https://shop.example.com/sneakers',
+      senderName: 'Sneaker Shop',
+      senderEmail: 'hello@shop.example.com',
     };
+    expect(presentCampaignDraftTool.input.safeParse({ ...draft, senderEmail: 'not an email' }).success).toBe(false);
     const ok = await presentCampaignDraftTool.run(draft);
     expect(presentCampaignDraftTool.artifact?.(ok)).toMatchObject({ type: 'campaign_draft', draft: { subject: draft.subject } });
 

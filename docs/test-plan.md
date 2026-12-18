@@ -16,7 +16,7 @@ Last updated: 2026-12-17.
 | Chat → public action | Email campaigns listed (`get_email_campaigns`) and contact lists listed (`get_lists`) | Chat, 2026-12-17 |
 | Persistence | Conversation stored in PostgreSQL; `action.executed`, `chat.message` and `chat.turn` audit events with request id and trace id; account email masked in the audit payload | `messages` and `audit_events` tables |
 | Run | `make go` starts the whole stack in Docker; API and web return 200 | Local run |
-| **Fresh-agent replay** | **28 of the 31 enabled public actions reproduced**, each in a new conversation, writes confirmed through the public API (folders, lists, attributes, contacts, add contact to list, draft campaigns, image upload, account, segments, workflows list) | `make replay`, [evidence/replay/](../evidence/replay/), [catalog/](../catalog/) |
+| **Fresh-agent replay** | **29 of the 32 enabled public actions reproduced**, each in a new conversation, writes confirmed through the public API (folders, lists, attributes, contacts, add contact to list, draft campaigns, image upload, account, senders, segments, workflows list) | `make replay`, [evidence/replay/](../evidence/replay/), [catalog/](../catalog/) |
 
 ## 2. Remaining tests on the public flow
 

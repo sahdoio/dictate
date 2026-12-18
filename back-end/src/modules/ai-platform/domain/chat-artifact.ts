@@ -9,6 +9,9 @@ export type CampaignDraft = {
   ctaText: string;
   ctaUrl: string;
   targetListName?: string;
+  /** An active sender of the account, as the product lists it. */
+  senderName: string;
+  senderEmail: string;
 };
 
 export type CopyIssue = { level: 'error' | 'warning'; field: string; message: string };
