@@ -77,12 +77,17 @@ The back-end loads the root `.env` on its own, so these work without `make` too.
 
 All of them live in the root `.env` ([`.env.example`](.env.example) documents each one). The ones you may need to touch:
 
+**Ports.** Every host port is a variable with a default. The URLs that depend on them (`FRONTEND_ORIGIN`, `NEXT_PUBLIC_API_URL`, `DATABASE_URL`, `TEST_DATABASE_URL`, `OTEL_EXPORTER_OTLP_ENDPOINT`) are derived, so changing a port in `.env` is enough. Set one of those URLs only to point somewhere else. To try other ports once, without editing `.env`: `make go WEB_PORT=3100 PORT=4101`.
+
 | Variable | Default | Notes |
 | --- | --- | --- |
 | `OPENAI_API_KEY` | empty | Required for the chat and LLM descriptions during discovery |
 | `LLM_MODEL` | `gpt-4.1-mini` | Any OpenAI chat model with tool calling |
-| `POSTGRES_PORT` | `5442` | Change it (and `DATABASE_URL`, `TEST_DATABASE_URL`) if the port is taken |
-| `PORT` | `4001` | API port. Change `NEXT_PUBLIC_API_URL` and `FRONTEND_ORIGIN` with it |
+| `WEB_PORT` | `3000` | Host port of the web app |
+| `PORT` | `4001` | Host port of the API |
+| `POSTGRES_PORT` | `5442` | Host port of PostgreSQL |
+| `OTEL_COLLECTOR_PORT` | `4319` | Host port of the OpenTelemetry Collector |
+| `JAEGER_UI_PORT` | `16687` | Host port of the Jaeger UI |
 | `SEED_USER_*` | demo user | Default user created by `make db-seed` |
 | `CREDENTIALS_SECRET`, `JWT_SECRET` | generated | Created by `make env`. Changing `CREDENTIALS_SECRET` invalidates saved product connections |
 
@@ -133,7 +138,7 @@ Prompts, completions, credentials and personal data are not recorded. Jaeger kee
 
 ## Troubleshooting
 
-- **Port already in use:** change `POSTGRES_PORT`, `PORT` or the web port in `.env` (keep the related URLs in sync). `make go` uses `:3000`, `:4001`, `:5442`, `:4319` and `:16687`.
+- **Port already in use:** another project holds one of `:3000`, `:4001`, `:5442`, `:4319` or `:16687`. Set the matching variable in `.env` (`WEB_PORT`, `PORT`, `POSTGRES_PORT`, `OTEL_COLLECTOR_PORT`, `JAEGER_UI_PORT`) and run `make go` again; the URLs follow. If your `.env` was created before ports were derived, comment out the URL lines it still sets (see `.env.example`).
 - **`429 You have no credits remaining` in the chat:** the OpenAI account needs credits (Settings → Billing).
 - **`Your session expired`:** sign in again; tokens last 12 hours (`JWT_EXPIRES_IN_SECONDS`).
 - **Start over:** `make go-hard`.

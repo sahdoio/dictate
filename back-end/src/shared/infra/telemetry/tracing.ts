@@ -23,12 +23,13 @@ function routeName(method: string | undefined, url: string | undefined) {
  * them to Jaeger. Standard OTel variables apply:
  *   OTEL_SDK_DISABLED              true turns tracing off (always off under tests)
  *   OTEL_SERVICE_NAME              default dictate-api
- *   OTEL_EXPORTER_OTLP_ENDPOINT    default http://localhost:4319 (the collector)
+ *   OTEL_EXPORTER_OTLP_ENDPOINT    default http://localhost:$OTEL_COLLECTOR_PORT (4319), the collector
  */
 const disabled = process.env.OTEL_SDK_DISABLED === 'true' || Boolean(process.env.VITEST);
 
 if (!disabled) {
-  const endpoint = (process.env.OTEL_EXPORTER_OTLP_ENDPOINT || 'http://localhost:4319').replace(/\/$/, '');
+  const collector = `http://localhost:${process.env.OTEL_COLLECTOR_PORT || 4319}`;
+  const endpoint = (process.env.OTEL_EXPORTER_OTLP_ENDPOINT || collector).replace(/\/$/, '');
 
   const sdk = new NodeSDK({
     resource: resourceFromAttributes({ [ATTR_SERVICE_NAME]: process.env.OTEL_SERVICE_NAME || 'dictate-api' }),

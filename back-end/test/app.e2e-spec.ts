@@ -6,7 +6,9 @@ import { App } from 'supertest/types.js';
 
 await import('#config/load-env');
 // The e2e suite runs against the real PostgreSQL from docker compose, in its own database.
-process.env.DATABASE_URL = process.env.TEST_DATABASE_URL ?? 'postgresql://dictate:dictate@localhost:5442/dictate_test';
+process.env.DATABASE_URL =
+  process.env.TEST_DATABASE_URL ||
+  `postgresql://${process.env.POSTGRES_USER || 'dictate'}:${process.env.POSTGRES_PASSWORD || 'dictate'}@localhost:${process.env.POSTGRES_PORT || 5442}/dictate_test`;
 process.env.CREDENTIALS_SECRET ||= 'test-secret-test-secret';
 process.env.JWT_SECRET ||= 'test-jwt-secret-test-jwt-secret';
 process.env.SEED_USER_EMAIL = 'demo@dictate.dev';
