@@ -1,4 +1,8 @@
 import './config/load-env.js';
+// LangSmith is for the evals only: the API's traces go to Jaeger, and a LANGSMITH_* key in .env
+// must never turn on uploads from the running app.
+process.env.LANGSMITH_TRACING = 'false';
+process.env.LANGCHAIN_TRACING_V2 = 'false';
 // Must run before Nest and its dependencies are loaded, so they get instrumented.
 import './shared/infra/telemetry/tracing.js';
 import { NestFactory } from '@nestjs/core';

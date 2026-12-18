@@ -1,41 +1,64 @@
-import { relative, resolve } from 'node:path';
-import { env } from '#config/env';
-import { newId } from '#shared/domain/ids';
+import * as ls from 'langsmith/vitest';
 import { brevoCases } from './brevo.cases.js';
+import { deterministicScores, failingCases, semanticJudges, trajectoryScores, type Score, type Verdict } from './evaluators.js';
 import { runCase } from './harness.js';
-import { selected, writeReport, type CaseResult } from './report.js';
+import { evalClient, experimentMetadata } from './langsmith-client.js';
 
 await import('#config/load-env');
 
-const REPEAT = Number(process.env.EVAL_REPEAT ?? 3);
-const MIN_PASS_RATE = Number(process.env.EVAL_MIN_PASS_RATE ?? 0.66);
-const cases = selected(brevoCases, process.env.EVAL_ONLY);
-const results: CaseResult[] = [];
-const runId = newId('eval');
+const REPEAT = Number(process.env.EVAL_REPEAT || 3);
+const MIN_PASS_RATE = Number(process.env.EVAL_MIN_PASS_RATE || 0.66);
+const JUDGES = process.env.EVAL_JUDGES !== 'false';
+const JUDGE_MODEL = process.env.EVAL_JUDGE_MODEL || 'gpt-4.1';
+const only = process.env.EVAL_ONLY?.split(',').map((s) => s.trim()).filter(Boolean);
+const cases = only?.length ? brevoCases.filter((c) => only.includes(c.id)) : brevoCases;
+const judge = JUDGES ? semanticJudges(JUDGE_MODEL) : undefined;
 
-describe('Dictate agents (real model, Brevo double)', () => {
-  afterAll(() => {
-    if (!results.length) return;
-    const dir = writeReport(runId, { model: env().LLM_MODEL, repeat: REPEAT, minPassRate: MIN_PASS_RATE }, results);
-    console.log(`\nEval report: ${relative(resolve(import.meta.dirname, '../..'), dir)}/summary.md`);
-  });
+/** Deterministic verdict of every run, per case, for the pass-rate gate. */
+const verdicts = new Map<string, Verdict[]>();
 
-  it.each(cases.map((c) => [c.id, c] as const))('%s', async (_id, c) => {
-    const result: CaseResult = { id: c.id, title: c.title, runs: [], passRate: 0 };
-    for (let i = 0; i < REPEAT; i++) {
-      try {
-        const { turns, ms } = await runCase(c);
-        const checks = c.checks.map((check) => ({ name: check.name, ...check.run(turns) }));
-        const pass = checks.every((x) => x.pass);
-        const transcript = turns.map((t) => ({ user: t.user, reply: t.reply.content, tools: (t.reply.toolCalls ?? []).map((c) => `${c.actionId}:${c.status}`) }));
-        result.runs.push({ pass, ms, checks, ...(pass ? {} : { transcript }) });
-      } catch (err) {
-        result.runs.push({ pass: false, ms: 0, checks: [], error: (err as Error).message });
-      }
+ls.describe(
+  'dictate-agents',
+  () => {
+    // The SDK records each repetition as its own run; the gate reads them together, so a case
+    // passes when enough of its runs pass, and a failing case makes the command exit non-zero.
+    afterAll(() => {
+      const failing = failingCases(verdicts, MIN_PASS_RATE);
+      if (failing.length) throw new Error(`Cases below the ${Math.round(MIN_PASS_RATE * 100)}% pass rate:\n${failing.join('\n')}`);
+    });
+
+    for (const c of cases) {
+      ls.test(
+        c.id,
+        {
+          inputs: { turns: c.turns },
+          referenceOutputs: { expectation: c.title, trajectory: c.trajectory },
+          config: { repetitions: REPEAT },
+        },
+        async () => {
+          const { turns, ms } = await runCase(c);
+          ls.logOutputs({
+            replies: turns.map((t) => t.reply.content),
+            toolCalls: turns.map((t) => (t.reply.toolCalls ?? []).map((call) => `${call.agentId ?? '?'} → ${call.actionId}: ${call.status}`)),
+            productRequests: turns.map((t) => t.requests.map((r) => `${r.method} ${r.path} ${r.status}`)),
+            latencyMs: ms,
+          });
+
+          const scores: Score[] = [...deterministicScores(c, turns), ...(await trajectoryScores(c, turns)), ...(judge ? await judge(turns) : [])];
+          for (const s of scores.filter((x) => !x.logged)) ls.logFeedback({ key: s.key, score: s.score, comment: s.comment });
+
+          const gate = scores.filter((s) => s.gate);
+          const pass = gate.every((s) => s.score === 1);
+          if (!pass) console.warn(`[${c.id}] failed: ${gate.filter((s) => s.score !== 1).map((s) => s.comment).join('\n')}`);
+          verdicts.set(c.id, [...(verdicts.get(c.id) ?? []), { pass, comment: gate.find((s) => s.score !== 1)?.comment }]);
+        },
+        10 * 60_000,
+      );
     }
-    result.passRate = result.runs.filter((r) => r.pass).length / result.runs.length;
-    results.push(result);
-    const failures = result.runs.flatMap((r) => r.error ? [r.error] : r.checks.filter((x) => !x.pass).map((x) => `${x.name}: ${x.detail}`));
-    expect(result.passRate, [...new Set(failures)].join('\n')).toBeGreaterThanOrEqual(MIN_PASS_RATE);
-  });
-});
+  },
+  {
+    client: evalClient,
+    testSuiteName: 'dictate-agents',
+    metadata: experimentMetadata({ repetitions: REPEAT, minPassRate: MIN_PASS_RATE, judgeModel: JUDGES ? JUDGE_MODEL : 'off', cases: cases.map((c) => c.id).join(',') }),
+  },
+);

@@ -7,7 +7,7 @@ const turn = (content: string, requests: Turn['requests'], toolCalls: NonNullabl
   reply: { role: 'assistant', content, createdAt: '', toolCalls },
   requests,
 });
-const req = (method: string, path: string, body: Record<string, unknown> = {}) => ({ method, host: 'api.brevo.com', path, body, status: 200 });
+const req = (method: string, path: string, body: Record<string, unknown> = {}) => ({ method, host: 'api.brevo.com', path, body, status: 200, response: null });
 
 describe('eval checks', () => {
   const turns = [
