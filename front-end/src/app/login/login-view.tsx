@@ -34,13 +34,12 @@ export function LoginView() {
     if (!loading && user) router.replace(nextPath());
   }, [loading, user, router]);
 
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function signIn(withEmail: string, withPassword: string) {
     if (submitting) return;
     setSubmitting(true);
     setError(null);
     try {
-      await login(email.trim(), password);
+      await login(withEmail.trim(), withPassword);
       router.replace(nextPath());
     } catch (err) {
       setError(
@@ -50,6 +49,17 @@ export function LoginView() {
       );
       setSubmitting(false);
     }
+  }
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void signIn(email, password);
+  }
+
+  function signInWithDemo() {
+    setEmail(DEMO_EMAIL);
+    setPassword(DEMO_PASSWORD);
+    void signIn(DEMO_EMAIL, DEMO_PASSWORD);
   }
 
   const checkingSession = loading || Boolean(user);
@@ -88,29 +98,6 @@ export function LoginView() {
                   Your session has ended. Please sign in again.
                 </p>
               )}
-
-              <div className="rounded-lg border border-violet-200 bg-violet-50/70 px-3.5 py-3 text-sm">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="font-semibold text-violet-900">Demo account</p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEmail(DEMO_EMAIL);
-                      setPassword(DEMO_PASSWORD);
-                    }}
-                    className="rounded-md bg-white px-2.5 py-1 text-xs font-medium text-violet-700 shadow-sm ring-1 ring-violet-200 transition hover:bg-violet-100"
-                  >
-                    Use demo account
-                  </button>
-                </div>
-                <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-violet-900">
-                  <dt className="text-violet-700">Email</dt>
-                  <dd className="font-mono select-all">{DEMO_EMAIL}</dd>
-                  <dt className="text-violet-700">Password</dt>
-                  <dd className="font-mono select-all">{DEMO_PASSWORD}</dd>
-                </dl>
-                <p className="mt-2 text-xs text-violet-700/80">Created on first run. Change it with SEED_USER_* in .env.</p>
-              </div>
 
               <div className="space-y-1.5">
                 <label htmlFor="email" className="block text-sm font-medium text-zinc-700">
@@ -164,6 +151,28 @@ export function LoginView() {
                 )}
                 {submitting ? "Signing in…" : "Sign in"}
               </button>
+
+              <div className="flex items-center gap-3 text-xs text-zinc-400" aria-hidden>
+                <span className="h-px flex-1 bg-zinc-200" />
+                or
+                <span className="h-px flex-1 bg-zinc-200" />
+              </div>
+
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={signInWithDemo}
+                  disabled={submitting}
+                  className="w-full rounded-lg border border-violet-200 bg-violet-50 px-4 py-2.5 text-sm font-medium text-violet-700 transition hover:border-violet-300 hover:bg-violet-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-violet-500/20 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Sign in with the demo account
+                </button>
+                <p className="text-center text-xs text-zinc-500">
+                  <span className="select-all font-mono text-zinc-700">{DEMO_EMAIL}</span>
+                  <span className="mx-1.5 text-zinc-300">·</span>
+                  <span className="select-all font-mono text-zinc-700">{DEMO_PASSWORD}</span>
+                </p>
+              </div>
             </form>
           )}
         </div>
