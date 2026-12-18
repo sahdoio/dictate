@@ -20,6 +20,7 @@ export type ExecutionErrorCode =
   | 'not_connected'
   | 'private_access_missing'
   | 'invalid_credential'
+  | 'session_blocked'
   | 'not_found'
   | 'validation_error'
   | 'rate_limited'
@@ -40,6 +41,21 @@ const STATUS_ERRORS: Record<number, [ExecutionErrorCode, string]> = {
   404: ['not_found', 'The requested resource does not exist'],
   429: ['rate_limited', 'The product is rate limiting requests. Try again shortly'],
 };
+
+/** Maps a product error status to the code and message the agent sees. */
+export function describeFailure(authType: CatalogAction['auth']['type'], status: number): readonly [ExecutionErrorCode, string] {
+  if (authType === 'session' && status === 401) {
+    return ['invalid_credential', 'The private-access login expired. Paste a new one in Connect → Private actions access'];
+  }
+  if (authType === 'session' && status === 403) {
+    // Seen with Brevo: a freshly copied dashboard login is refused outside the browser it came from.
+    return [
+      'session_blocked',
+      'The product refused the signed-in session. It protects its dashboard login so that it only works in the browser where the user signed in, so this private action cannot run from Dictate. Pasting a new login does not change this',
+    ];
+  }
+  return STATUS_ERRORS[status] ?? ['upstream_error', `The product returned an error (${status})`];
+}
 
 const addFormats = (addFormatsModule as unknown as { default?: typeof addFormatsModule }).default ?? addFormatsModule;
 
@@ -178,10 +194,7 @@ export class ExecuteActionUseCase {
       if (res.ok) return { ok: true, actionId, status: res.status, data: res.data };
 
       const upstream = (res.data as { message?: string } | null)?.message ?? (typeof res.data === 'string' ? res.data.slice(0, 200) : undefined);
-      const [code, message] =
-        action.auth.type === 'session' && (res.status === 401 || res.status === 403)
-          ? (['invalid_credential', 'The private-access credential was rejected, most likely because the login expired. Paste a new one in Connect → Private actions access'] as const)
-          : (STATUS_ERRORS[res.status] ?? ['upstream_error', `The product returned an error (${res.status})`]);
+      const [code, message] = describeFailure(action.auth.type, res.status);
       return { ok: false, actionId, code, status: res.status, message: upstream ? `${message}: ${upstream}` : message };
     } catch (err) {
       if (err instanceof ProductUnreachableError) {

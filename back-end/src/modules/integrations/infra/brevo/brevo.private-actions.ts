@@ -49,7 +49,7 @@ export const brevoPrivateActions: PrivateActionDefinition[] = [
       verification: {
         status: 'observed',
         evidence: 'evidence/create_welcome_workflow/capture.md',
-        note: 'Captured from the dashboard template gallery (Automations → Create an automation → Welcome message).',
+        note: 'Captured from the dashboard template gallery (Automations → Create an automation → Welcome message). Not reproduced from Dictate: Brevo refused a freshly copied dashboard login outside its browser (HTTP 403) and signed that browser out.',
       },
       enabled: true,
     },
