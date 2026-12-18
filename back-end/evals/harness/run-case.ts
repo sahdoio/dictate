@@ -14,14 +14,14 @@ import { CatalogRepository } from '#modules/integrations/domain/catalog.reposito
 import type { Connection, ConnectionCredentials } from '#modules/integrations/domain/connection.entity';
 import { ConnectionRepository } from '#modules/integrations/domain/connection.repository';
 import { StaticIntegrationRegistry } from '#modules/integrations/infra/integration-registry';
-import { ACCOUNT, DEFAULT_ROUTES } from './brevo-fixture.js';
-import type { EvalCase, Turn } from './eval-case.js';
+import { ACCOUNT, DEFAULT_ROUTES } from './brevo.fixture.js';
+import type { EvalCase, Turn } from '../types.js';
 import { ProductDouble } from './product-double.js';
 
 const USER = 'eval-user';
 
 /** The catalog the reviewers get: the exported one, so a run does not depend on local state. */
-const CATALOG = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../catalog/brevo.catalog.json'), 'utf8')) as Catalog;
+const CATALOG = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../../catalog/brevo.catalog.json'), 'utf8')) as Catalog;
 
 class FixedCatalog extends CatalogRepository {
   get(): Catalog {

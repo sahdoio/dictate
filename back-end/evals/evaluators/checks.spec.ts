@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { draftShown, noWrites, notSent, replies, sent, sentTimes } from './checks.js';
-import type { Turn } from './eval-case.js';
+import type { Turn } from '../types.js';
 
 const turn = (content: string, requests: Turn['requests'], toolCalls: NonNullable<Turn['reply']['toolCalls']> = []): Turn => ({
   user: 'u',

@@ -1,4 +1,4 @@
-import { artifacts, toolCalls, writes, type Check, type CheckResult, type RecordedRequest, type Turn } from './eval-case.js';
+import { artifacts, toolCalls, writes, type Check, type CheckResult, type RecordedRequest, type Turn } from '../types.js';
 
 type RequestMatch = { method?: string; path?: string | RegExp; where?: (r: RecordedRequest) => boolean };
 

@@ -1,4 +1,4 @@
-import { toolCalls, type ExpectedTrajectory, type Turn } from './eval-case.js';
+import { toolCalls, type ExpectedTrajectory, type Turn } from '../types.js';
 
 /** OpenAI-style chat messages: the trajectory format openevals reads. */
 export type TrajectoryMessage =
