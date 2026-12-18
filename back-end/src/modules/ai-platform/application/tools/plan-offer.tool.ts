@@ -65,5 +65,5 @@ export const planOfferTool: ToolDefinition<typeof input, OfferPlan> = {
     'Compute the exact end date, days left and discounted price of a promotional offer. Call it before writing copy that mentions dates or prices.',
   input,
   run: planOffer,
-  summarize: (plan) => `${plan.discountPercent}% off until ${plan.endsOnLabel} (${plan.daysLeft} day(s) left)`,
+  summarize: (plan) => `Planned the offer: ${plan.discountPercent}% off until ${plan.endsOnLabel} (${plan.daysLeft} day(s) left)`,
 };

@@ -21,6 +21,13 @@ export class ChatController {
     return this.chat.get(userId, id);
   }
 
+  /** Streams the turn as NDJSON: agent activity and steps as they happen, then the message. */
+  @Post(':id/messages/stream')
+  @HttpCode(200)
+  stream(@CurrentUserId() userId: string, @Param('id') id: string, @Body() body: { message?: string }) {
+    return this.chat.stream(userId, id, body?.message ?? '');
+  }
+
   @Post(':id/messages')
   @HttpCode(200)
   send(@CurrentUserId() userId: string, @Param('id') id: string, @Body() body: { message?: string }) {

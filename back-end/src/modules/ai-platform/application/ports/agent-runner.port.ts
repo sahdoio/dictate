@@ -4,6 +4,8 @@ import type { AgentTeam } from '#modules/ai-platform/domain/agent-definition';
 import type { ToolCallRecord } from '#modules/ai-platform/domain/conversation.entity';
 import type { ToolDefinition } from '#modules/ai-platform/domain/tool-definition';
 
+export type AgentActivity = { agentId: string; agentName: string; status: 'started' | 'finished' };
+
 export type AgentRunInput = {
   /** The agents to build; the entry agent receives the conversation. */
   team: AgentTeam;
@@ -16,6 +18,8 @@ export type AgentRunInput = {
   actions: CatalogAction[];
   execute: (actionId: string, args: unknown) => Promise<ExecutionResult>;
   onToolCall: (record: ToolCallRecord) => void;
+  /** Called when an agent starts and finishes working, so the chat can show who is busy. */
+  onAgent?: (event: AgentActivity) => void;
   /** maxToolCalls counts every tool call of the turn, across all agents. */
   limits: { maxToolCalls: number; timeoutMs: number };
 };

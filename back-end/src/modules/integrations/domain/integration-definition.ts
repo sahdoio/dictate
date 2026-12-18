@@ -71,6 +71,11 @@ export interface IntegrationDefinition {
   privateActions: PrivateActionDefinition[];
   /** Step-by-step instructions for the private-actions credential. Required when privateActions is not empty. */
   privateAccess?: PrivateAccessGuide;
+  /**
+   * The catalog action that saves a campaign as a draft, and the product page where saved
+   * campaigns are listed. The chat shows a confirmation card when the action succeeds.
+   */
+  savedCampaign?: { actionId: string; openUrl: string };
   /** Chat suggestions shown after connecting. */
   suggestions: string[];
   /** Requests a fresh agent replays to prove catalog actions work end to end (`make replay`). */

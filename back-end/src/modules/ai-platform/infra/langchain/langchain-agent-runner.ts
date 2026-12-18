@@ -37,12 +37,14 @@ export class LangChainAgentRunner extends AgentRunner {
         `invoke_agent ${definition.name}`,
         { 'gen_ai.operation.name': 'invoke_agent', 'gen_ai.agent.id': definition.id, 'gen_ai.agent.name': definition.name },
         async () => {
+          input.onAgent?.({ agentId: definition.id, agentName: definition.name, status: 'started' });
           const agent = createAgent({ model: createChatModel(), tools: toolsOf(definition), systemPrompt: fill(definition.instructions) });
           const result = await agent.invoke(
             { messages },
             // The model spans nest under this agent's span.
             { recursionLimit: input.limits.maxToolCalls * 2 + 4, signal, callbacks: [new OtelCallbackHandler(context.active())] },
           );
+          input.onAgent?.({ agentId: definition.id, agentName: definition.name, status: 'finished' });
           const last = result.messages.at(-1);
           return typeof last?.content === 'string' ? last.content : JSON.stringify(last?.content ?? '');
         },
@@ -51,20 +53,21 @@ export class LangChainAgentRunner extends AgentRunner {
     const toolsOf = (definition: AgentDefinition): StructuredToolInterface[] =>
       definition.tools.flatMap<StructuredToolInterface>((source) => {
         if (source.kind === 'catalog') {
-          return buildCatalogTools(input.actions, input.execute, (r) => input.onToolCall({ ...r, agentId: definition.id }), budget);
+          return buildCatalogTools(input.actions, input.execute, (r) => input.onToolCall({ ...r, agentId: definition.id, agentName: definition.name }), budget);
         }
-        if (source.kind === 'business') return [businessTool(businessTools.get(source.toolId)!, definition.id)];
-        return [delegationTool(agents.get(source.agentId)!, definition.id)];
+        if (source.kind === 'business') return [businessTool(businessTools.get(source.toolId)!, definition)];
+        return [delegationTool(agents.get(source.agentId)!, definition)];
       });
 
-    const businessTool = (def: ToolDefinition, agentId: string) =>
+    const businessTool = (def: ToolDefinition, caller: AgentDefinition) =>
       tool(
         async (args: unknown) => {
           if (!budget.take()) return budget.exhausted();
-          const record = { actionId: def.id, kind: 'business' as const, agentId, input: args as Record<string, unknown> };
+          const record = { actionId: def.id, kind: 'business' as const, agentId: caller.id, agentName: caller.name, input: args as Record<string, unknown> };
           try {
             const output = await def.run(args);
-            input.onToolCall({ ...record, status: 'success', summary: def.summarize(output) });
+            const artifact = def.artifact?.(output);
+            input.onToolCall({ ...record, status: 'success', summary: def.summarize(output), ...(artifact ? { artifact } : {}) });
             return truncate(JSON.stringify({ ok: true, data: output }));
           } catch (err) {
             const message = (err as Error).message;
@@ -75,18 +78,18 @@ export class LangChainAgentRunner extends AgentRunner {
         { name: def.id, description: def.description, schema: def.input },
       );
 
-    const delegationTool = (delegate: AgentDefinition, agentId: string) =>
+    const delegationTool = (delegate: AgentDefinition, caller: AgentDefinition) =>
       tool(
         async ({ task }: { task: string }) => {
-          const record = { actionId: delegate.id, kind: 'agent' as const, agentId, input: { task } };
+          const record = { actionId: delegate.id, kind: 'agent' as const, agentId: caller.id, agentName: caller.name, input: { task } };
           try {
             const answer = await invoke(delegate, [{ role: 'user', content: task }]);
-            input.onToolCall({ ...record, status: 'success', summary: `Delegated to the ${delegate.name.toLowerCase()}` });
+            input.onToolCall({ ...record, status: 'success', summary: `Asked the ${delegate.name.toLowerCase()}` });
             return truncate(answer);
           } catch (err) {
             if (signal.aborted) throw err;
             const message = (err as Error).message;
-            log('warn', 'agent.delegation_failed', { from: agentId, to: delegate.id, error: message });
+            log('warn', 'agent.delegation_failed', { from: caller.id, to: delegate.id, error: message });
             input.onToolCall({ ...record, status: 'error', summary: `The ${delegate.name.toLowerCase()} failed`, error: message });
             return JSON.stringify({ ok: false, code: 'agent_failed', message });
           }

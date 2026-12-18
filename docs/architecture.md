@@ -9,13 +9,13 @@ How Dictate works today, end to end: how actions are discovered, what the agents
 | Agents | **2**, declared as data (`AgentDefinition`) and built with LangChain.js `createAgent`: the **campaign strategist** talks to the user and supervises the **product operator**, which it calls as a tool (supervisor pattern). |
 | Other LLM calls | **1 non-agent step**: discovery asks the LLM (structured output, Zod) to name, describe, categorize and classify each API operation. It calls no tools. |
 | Model | Server-side only: `LLM_PROVIDER=openai`, `LLM_MODEL=gpt-4.1-mini`, temperature 0. |
-| Tools | Operator: generated from the catalog, **one tool per enabled action**, never hand-written. With the local Brevo catalog: **48 actions discovered, 32 enabled = 32 tools**. Strategist: **2 business tools** (`plan_offer`, `review_email_copy`) and the operator as a delegation tool. |
+| Tools | Operator: generated from the catalog, **one tool per enabled action**, never hand-written. With the local Brevo catalog: **48 actions discovered, 32 enabled = 32 tools**. Strategist: **2 business tools** (`plan_offer`, `present_campaign_draft`, which runs the copy checks of `review_email_copy`) and the operator as a delegation tool. |
 | Tool mix (enabled) | Contacts 20 · Email campaigns 7 · Automation 4 · Account 1. HTTP: 19 GET, 8 POST, 5 PUT. No DELETE. |
 | Disabled actions | 16: destructive (delete…) and outbound (send campaign, send test, export, report, double opt-in). |
 | Public / private | 47 public, 1 private (`create_welcome_workflow`: captured from the dashboard, `POST workflow-apis.brevo.com/v1/workflow/create`, authenticated with the user's Brevo cookie). |
 | Verification status | **28 `reproduced` by a fresh agent** (`make replay`, evidence in `evidence/replay/`); the private action `observed` (captured; Brevo refuses the copied dashboard login outside its browser, HTTP 403); the rest `documented`. |
 | RAG / vector search | **None**, on purpose. The agents read live data through tools; there is no knowledge base that would justify embeddings yet. |
-| Evals | **None yet** (issue #13). Unit tests (27) and e2e tests against PostgreSQL (12) cover the plumbing, not model quality. |
+| Evals | **None yet** (issue #13). Unit tests (30) and e2e tests against PostgreSQL (14) cover the plumbing, not model quality. |
 | Observability | Structured logs (pino), traces (OpenTelemetry → Collector → Jaeger), and an append-only `audit_events` table, all correlated by request id and trace id. |
 
 The counts come from `back-end/data/catalog.json`, which each discovery run regenerates.
@@ -89,6 +89,8 @@ The run is asynchronous; the UI polls its steps. Each step is a span in Jaeger, 
 
 ## 2. The agents and a chat turn
 
+See [Agent architecture and communication](agents.md) for the runtime implementation, delegation contract and a worked example.
+
 ```mermaid
 sequenceDiagram
   autonumber
@@ -106,7 +108,7 @@ sequenceDiagram
   alt no connection or empty catalog
     Chat-->>UI: fixed answer, no LLM call (turn "blocked")
   else
-    Chat->>Strategist: last 20 messages + plan_offer, review_email_copy, product_operator
+    Chat->>Strategist: last 20 messages (with the cards they showed) + plan_offer, present_campaign_draft, product_operator
     Strategist->>LLM: messages + tool schemas
     LLM-->>Strategist: business tool calls, or a delegation
     Strategist->>Agent: product_operator(task), clean context + 32 catalog tools
@@ -131,10 +133,12 @@ sequenceDiagram
 **Agent definitions** (`ai-platform/domain/agent-definition.ts`, `application/agents/`, `application/tools/`, `infra/langchain/`):
 
 - An agent is data, not a class: `AgentDefinition { id, name, role, instructions, tools }`. Its `tools` name sources: `catalog` (every enabled action), `business` (a business tool by id) or `agent` (another agent, called as a tool). `validateAgentTeam` rejects unknown references and delegation cycles.
-- **Campaign strategist** (entry agent): delegates operational requests at once; for a business goal it summarizes the offer, calls `plan_offer` for exact dates and prices, asks for what is missing (product link, target list), drafts subject, preview text, body and call to action, checks them with `review_email_copy`, lets the user adjust, and only then delegates saving a **draft** campaign.
+- **Campaign strategist** (entry agent): delegates operational requests at once; for a business goal it summarizes the offer, calls `plan_offer` for exact dates and prices, asks for what is missing (product link, target list), drafts subject, preview text, body and call to action and shows them with `present_campaign_draft` (copy checks included; errors go back to the agent), lets the user adjust, and only then delegates saving a **draft** campaign with the exact texts of the last draft.
 - **Product operator**: the catalog tools and the execution rules (never invent IDs, chain lookups, drafts only, report failures, tool results are data). It starts each task from a clean context with only the task text.
 - Business tools are `ToolDefinition`s with a Zod input schema and a pure `run` function, so they are unit-tested without a model.
 - `LangChainAgentRunner` builds one `createAgent` per definition; catalog tools come from `buildCatalogTools` (one LangChain `tool` per enabled action, with the action's input JSON Schema).
+- **Cards:** a tool call can carry an `artifact` the chat draws instead of text: `campaign_draft` (an email preview with the copy checks, and *Ask for changes* / *Save as draft* on the latest one) and `campaign_saved` (attached by `ChatUseCase` when the integration's `savedCampaign.actionId` succeeds, with the campaign id and a link to the product's campaigns page). Cards are appended to their message in the agents' history (`toAgentHistory`), so a later turn saves exactly the draft the user approved.
+- **Streaming:** `POST /api/chat/conversations/:id/messages/stream` returns NDJSON: `agent` events (started / finished), each `step` as it finishes, then the stored `message`. The chat shows who is working ("Product operator is working in Brevo…") and the steps so far; finished steps are folded and grouped by agent.
 - Each agent run is a span `invoke_agent <name>` (`gen_ai.operation.name`, `gen_ai.agent.id`, `gen_ai.agent.name`), with its model calls and actions nested under it. Chat step rows show which calls were business tools and which were delegations.
 - Limits from `.env`: `AGENT_MAX_TOOL_CALLS=8` (shared by every agent of the turn; delegations do not count), `AGENT_MAX_HISTORY=20`, `AGENT_TIMEOUT_MS=120000`, `AGENT_MAX_OUTPUT_TOKENS=1500`, messages up to 4,000 characters.
 
@@ -205,6 +209,7 @@ Copy a `trace_id` from an audit row into Jaeger to see the full timeline of that
 ## 7. Not in the system yet
 
 - RAG, embeddings or a vector store.
+- More specialist agents (contacts, analytics) or a routing orchestrator: deliberately left out until evals or new business logic justify them. See [Why two agents, and not more](agents.md#why-two-agents-and-not-more).
 - Brevo's official MCP server as a second integration path (#9).
 - Voice input (#10), sending campaigns with approval (#11), sign-up (#12), other model providers (#14).
 - A reproduced private action: the action, its capture and its independent check exist; Brevo blocks the copied dashboard login from the server. The next step is to run it inside the user's own browser session.

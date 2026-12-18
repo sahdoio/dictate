@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { CopyIssue } from '#modules/ai-platform/domain/chat-artifact';
 import type { ToolDefinition } from '#modules/ai-platform/domain/tool-definition';
 
 const input = z.object({
@@ -9,7 +10,6 @@ const input = z.object({
   ctaUrl: z.string().optional().describe('Where the call to action leads (the product link).'),
 });
 
-export type CopyIssue = { level: 'error' | 'warning'; field: string; message: string };
 export type CopyReview = { ok: boolean; issues: CopyIssue[] };
 
 const SPAM_PHRASES = ['100% free', 'act now', 'guaranteed', 'risk-free', 'click here', 'winner', 'no cost'];
@@ -52,5 +52,5 @@ export const reviewEmailCopyTool: ToolDefinition<typeof input, CopyReview> = {
   input,
   run: reviewEmailCopy,
   summarize: (r) =>
-    r.issues.length === 0 ? 'Copy passed every check' : `${r.issues.filter((i) => i.level === 'error').length} error(s), ${r.issues.filter((i) => i.level === 'warning').length} warning(s)`,
+    r.issues.length === 0 ? 'Checked the copy: no issues' : `${r.issues.filter((i) => i.level === 'error').length} error(s), ${r.issues.filter((i) => i.level === 'warning').length} warning(s)`,
 };
