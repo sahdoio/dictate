@@ -1,3 +1,4 @@
+import { relative, resolve } from 'node:path';
 import { env } from '#config/env';
 import { newId } from '#shared/domain/ids';
 import { brevoCases } from './brevo.cases.js';
@@ -16,7 +17,7 @@ describe('Dictate agents (real model, Brevo double)', () => {
   afterAll(() => {
     if (!results.length) return;
     const dir = writeReport(runId, { model: env().LLM_MODEL, repeat: REPEAT, minPassRate: MIN_PASS_RATE }, results);
-    console.log(`\nEval report: ${dir}/summary.md`);
+    console.log(`\nEval report: ${relative(resolve(import.meta.dirname, '../..'), dir)}/summary.md`);
   });
 
   it.each(cases.map((c) => [c.id, c] as const))('%s', async (_id, c) => {
