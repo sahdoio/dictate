@@ -1,10 +1,10 @@
-import type { AuditTrail } from '#modules/audit/application/audit-trail.js';
-import type { ExecuteActionUseCase } from '#modules/integrations/application/execute-action.use-case.js';
-import type { CatalogAction } from '#modules/integrations/domain/catalog-action.entity.js';
-import type { CatalogRepository } from '#modules/integrations/domain/catalog.repository.js';
-import type { ConnectionRepository } from '#modules/integrations/domain/connection.repository.js';
-import type { IntegrationRegistry } from '#modules/integrations/domain/integration-registry.js';
-import type { ReplayCase } from '#modules/integrations/domain/replay-case.js';
+import type { AuditTrail } from '#modules/audit/application/audit-trail';
+import type { ExecuteActionUseCase } from '#modules/integrations/application/execute-action.use-case';
+import type { CatalogAction } from '#modules/integrations/domain/catalog-action.entity';
+import type { CatalogRepository } from '#modules/integrations/domain/catalog.repository';
+import type { ConnectionRepository } from '#modules/integrations/domain/connection.repository';
+import type { IntegrationRegistry } from '#modules/integrations/domain/integration-registry';
+import type { ReplayCase } from '#modules/integrations/domain/replay-case';
 import type { ChatUseCase } from './chat.use-case.js';
 import type { ReplayReportStore } from './ports/replay-report-store.port.js';
 import { ReplayCatalogUseCase, type ReplayReport } from './replay-catalog.use-case.js';

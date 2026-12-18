@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { env } from '#config/env.js';
-import type { ReplayReport } from '#modules/ai-platform/application/replay-catalog.use-case.js';
-import { ReplayReportStore } from '#modules/ai-platform/application/ports/replay-report-store.port.js';
+import { env } from '#config/env';
+import type { ReplayReport } from '#modules/ai-platform/application/replay-catalog.use-case';
+import { ReplayReportStore } from '#modules/ai-platform/application/ports/replay-report-store.port';
 
 const ICON = { reproduced: '✅', failed: '❌', skipped: '⏭️' } as const;
 const cell = (text: string | undefined) => (text ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');

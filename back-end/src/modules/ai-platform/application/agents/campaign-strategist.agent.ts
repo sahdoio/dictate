@@ -1,4 +1,4 @@
-import type { AgentDefinition } from '#modules/ai-platform/domain/agent-definition.js';
+import type { AgentDefinition } from '#modules/ai-platform/domain/agent-definition';
 
 /** The agent the user talks to: turns business goals into campaign copy, and delegates execution. */
 export const campaignStrategist: AgentDefinition = {

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { ToolDefinition } from '#modules/ai-platform/domain/tool-definition.js';
+import type { ToolDefinition } from '#modules/ai-platform/domain/tool-definition';
 
 const input = z.object({
   subject: z.string(),

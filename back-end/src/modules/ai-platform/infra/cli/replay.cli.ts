@@ -1,10 +1,10 @@
 import 'reflect-metadata';
-import '#config/load-env.js';
+import '#config/load-env';
 import { NestFactory } from '@nestjs/core';
-import { env } from '#config/env.js';
-import { ReplayCatalogUseCase } from '#modules/ai-platform/application/replay-catalog.use-case.js';
-import { UserRepository } from '#modules/iam/domain/user.repository.js';
-import { AppModule } from '#src/app.module.js';
+import { env } from '#config/env';
+import { ReplayCatalogUseCase } from '#modules/ai-platform/application/replay-catalog.use-case';
+import { UserRepository } from '#modules/iam/domain/user.repository';
+import { AppModule } from '#src/app.module';
 
 /**
  * Replays the catalog with a fresh agent per action (`make replay`).

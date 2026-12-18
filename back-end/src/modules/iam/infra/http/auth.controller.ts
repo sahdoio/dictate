@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
 import { CurrentUserId, Public } from './auth.decorators.js';
-import { LoginUseCase } from '#modules/iam/application/login.use-case.js';
+import { LoginUseCase } from '#modules/iam/application/login.use-case';
 
 @Controller('auth')
 export class AuthController {

@@ -1,6 +1,6 @@
 import { ChatOpenAI } from '@langchain/openai';
-import { env } from '#config/env.js';
-import { LlmNotConfiguredError } from '#shared/domain/errors.js';
+import { env } from '#config/env';
+import { LlmNotConfiguredError } from '#shared/domain/errors';
 
 export { LlmNotConfiguredError };
 

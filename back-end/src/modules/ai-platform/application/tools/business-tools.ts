@@ -1,4 +1,4 @@
-import type { ToolDefinition } from '#modules/ai-platform/domain/tool-definition.js';
+import type { ToolDefinition } from '#modules/ai-platform/domain/tool-definition';
 import { planOfferTool } from './plan-offer.tool.js';
 import { reviewEmailCopyTool } from './review-email-copy.tool.js';
 

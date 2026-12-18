@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CHAT_AGENT_TEAM } from '#modules/ai-platform/application/agents/agent-team.js';
-import { BUSINESS_TOOLS } from '#modules/ai-platform/application/tools/business-tools.js';
+import { CHAT_AGENT_TEAM } from '#modules/ai-platform/application/agents/agent-team';
+import { BUSINESS_TOOLS } from '#modules/ai-platform/application/tools/business-tools';
 import { validateAgentTeam, type AgentDefinition } from './agent-definition.js';
 
 const agent = (id: string, tools: AgentDefinition['tools'] = []): AgentDefinition => ({ id, name: id, role: id, instructions: id, tools });

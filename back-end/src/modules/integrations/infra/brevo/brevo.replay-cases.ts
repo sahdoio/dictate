@@ -1,4 +1,4 @@
-import type { ReplayCase, ReplayContext, ReplayRead } from '#modules/integrations/domain/replay-case.js';
+import type { ReplayCase, ReplayContext, ReplayRead } from '#modules/integrations/domain/replay-case';
 
 /**
  * Brevo actions replayed by a fresh agent (`make replay`). Each case runs in a new conversation, in

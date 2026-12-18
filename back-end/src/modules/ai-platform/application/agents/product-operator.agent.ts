@@ -1,4 +1,4 @@
-import type { AgentDefinition } from '#modules/ai-platform/domain/agent-definition.js';
+import type { AgentDefinition } from '#modules/ai-platform/domain/agent-definition';
 
 /** Executes actions in the connected product, using the discovered catalog as its only tools. */
 export const productOperator: AgentDefinition = {

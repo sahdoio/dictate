@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { env } from '#config/env.js';
+import { env } from '#config/env';
 import { LoginUseCase } from './application/login.use-case.js';
 import { AccessTokenIssuer } from './application/ports/access-token-issuer.port.js';
 import { PasswordHasher } from './application/ports/password-hasher.port.js';

@@ -7,10 +7,10 @@
   "license": "UNLICENSED",
   "type": "module",
   "imports": {
-    "#config/*": "./dist/config/*",
-    "#shared/*": "./dist/shared/*",
-    "#modules/*": "./dist/modules/*",
-    "#src/*": "./dist/*"
+    "#config/*": "./dist/config/*.js",
+    "#shared/*": "./dist/shared/*.js",
+    "#modules/*": "./dist/modules/*.js",
+    "#src/*": "./dist/*.js"
   },
   "scripts": {
     "build": "nest build",

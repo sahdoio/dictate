@@ -1,8 +1,8 @@
-import type { CatalogAction } from '#modules/integrations/domain/catalog-action.entity.js';
-import type { ExecutionResult } from '#modules/integrations/application/execute-action.use-case.js';
-import type { AgentTeam } from '#modules/ai-platform/domain/agent-definition.js';
-import type { ToolCallRecord } from '#modules/ai-platform/domain/conversation.entity.js';
-import type { ToolDefinition } from '#modules/ai-platform/domain/tool-definition.js';
+import type { CatalogAction } from '#modules/integrations/domain/catalog-action.entity';
+import type { ExecutionResult } from '#modules/integrations/application/execute-action.use-case';
+import type { AgentTeam } from '#modules/ai-platform/domain/agent-definition';
+import type { ToolCallRecord } from '#modules/ai-platform/domain/conversation.entity';
+import type { ToolDefinition } from '#modules/ai-platform/domain/tool-definition';
 
 export type AgentRunInput = {
   /** The agents to build; the entry agent receives the conversation. */

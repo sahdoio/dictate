@@ -1,10 +1,10 @@
 import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
-import type { AuditTrail } from '#modules/audit/application/audit-trail.js';
-import type { Connection } from '#modules/integrations/domain/connection.entity.js';
-import type { ConnectionRepository } from '#modules/integrations/domain/connection.repository.js';
-import type { IntegrationDefinition } from '#modules/integrations/domain/integration-definition.js';
-import type { IntegrationRegistry } from '#modules/integrations/domain/integration-registry.js';
+import type { AuditTrail } from '#modules/audit/application/audit-trail';
+import type { Connection } from '#modules/integrations/domain/connection.entity';
+import type { ConnectionRepository } from '#modules/integrations/domain/connection.repository';
+import type { IntegrationDefinition } from '#modules/integrations/domain/integration-definition';
+import type { IntegrationRegistry } from '#modules/integrations/domain/integration-registry';
 import { ConnectionUseCases, normalizePrivateCredential } from './connection.use-cases.js';
 
 describe('normalizePrivateCredential', () => {

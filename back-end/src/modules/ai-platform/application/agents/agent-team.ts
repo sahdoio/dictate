@@ -1,4 +1,4 @@
-import type { AgentTeam } from '#modules/ai-platform/domain/agent-definition.js';
+import type { AgentTeam } from '#modules/ai-platform/domain/agent-definition';
 import { campaignStrategist } from './campaign-strategist.agent.js';
 import { productOperator } from './product-operator.agent.js';
 

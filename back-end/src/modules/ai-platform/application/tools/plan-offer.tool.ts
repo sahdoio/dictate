@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { ToolDefinition } from '#modules/ai-platform/domain/tool-definition.js';
+import type { ToolDefinition } from '#modules/ai-platform/domain/tool-definition';
 
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const;
 
