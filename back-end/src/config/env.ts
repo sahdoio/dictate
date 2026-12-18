@@ -20,7 +20,7 @@ const EnvSchema = z.object({
 
   AGENT_MAX_TOOL_CALLS: z.coerce.number().int().positive().default(8),
   AGENT_MAX_HISTORY: z.coerce.number().int().positive().default(20),
-  AGENT_TIMEOUT_MS: z.coerce.number().int().positive().default(60_000),
+  AGENT_TIMEOUT_MS: z.coerce.number().int().positive().default(120_000),
   AGENT_MAX_OUTPUT_TOKENS: z.coerce.number().int().positive().default(1_500),
   AGENT_MAX_MESSAGE_LENGTH: z.coerce.number().int().positive().default(4_000),
 });

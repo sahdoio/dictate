@@ -1,5 +1,10 @@
 export type ToolCallRecord = {
+  /** The catalog action, business tool or delegated agent that was called. */
   actionId: string;
+  /** What kind of tool it was; older messages have no kind (they were all catalog actions). */
+  kind?: 'action' | 'business' | 'agent';
+  /** The agent that made the call. */
+  agentId?: string;
   status: 'success' | 'error';
   input: Record<string, unknown>;
   summary: string;

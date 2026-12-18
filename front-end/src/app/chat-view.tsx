@@ -400,6 +400,11 @@ function ToolCallRow({ call }: { call: ToolCall }) {
           {ok ? "✓" : "✕"}
         </span>
         <span className="min-w-0 flex-1">
+          {call.kind && call.kind !== "action" && (
+            <span className="mr-1.5 rounded bg-white/80 px-1.5 py-px text-[10px] font-medium uppercase tracking-wide text-zinc-500">
+              {call.kind === "agent" ? "agent" : "tool"}
+            </span>
+          )}
           <span className="font-mono text-zinc-900">{call.actionId}</span>
           {call.summary && <span className="ml-2 text-zinc-600">{call.summary}</span>}
           {call.error && <span className="mt-0.5 block text-red-600">{call.error}</span>}
