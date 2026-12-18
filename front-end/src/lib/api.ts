@@ -121,6 +121,10 @@ export type Catalog = {
 
 export type ToolCall = {
   actionId: string;
+  /** Catalog action, business tool or delegated agent; missing on older messages (catalog actions). */
+  kind?: "action" | "business" | "agent";
+  /** The agent that made the call. */
+  agentId?: string;
   status: "success" | "error";
   input: object;
   summary: string;

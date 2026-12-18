@@ -2,10 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import type { Repository } from 'typeorm';
 import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity.js';
-import { requestContext } from '#shared/infra/logging/request-context.js';
-import { activeTraceIds } from '#shared/infra/telemetry/spans.js';
-import type { AuditEvent, NewAuditEvent } from '#modules/audit/domain/audit-event.entity.js';
-import { AuditLogRepository, type AuditQuery } from '#modules/audit/domain/audit-log.repository.js';
+import { requestContext } from '#shared/infra/logging/request-context';
+import { activeTraceIds } from '#shared/infra/telemetry/spans';
+import type { AuditEvent, NewAuditEvent } from '#modules/audit/domain/audit-event.entity';
+import { AuditLogRepository, type AuditQuery } from '#modules/audit/domain/audit-log.repository';
 import { AuditEventOrmEntity } from './audit-event.orm-entity.js';
 
 const toEvent = (row: AuditEventOrmEntity): AuditEvent => ({

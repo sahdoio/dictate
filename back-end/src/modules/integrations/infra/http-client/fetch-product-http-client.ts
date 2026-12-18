@@ -4,7 +4,7 @@ import {
   ProductUnreachableError,
   type ProductRequest,
   type ProductResponse,
-} from '#modules/integrations/application/ports/product-http-client.port.js';
+} from '#modules/integrations/application/ports/product-http-client.port';
 
 const TIMEOUT_MS = 20_000;
 

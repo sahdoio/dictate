@@ -1,21 +1,21 @@
 # Architecture
 
-How Dictate works today, end to end: how actions are discovered, what the agent is, which tools it gets, how a chat turn runs, what is guarded, what is stored and what you can observe.
+How Dictate works today, end to end: how actions are discovered, what the agents are, which tools they get, how a chat turn runs, what is guarded, what is stored and what you can observe.
 
 ## At a glance
 
 | Question | Today |
 | --- | --- |
-| Agents | **1**: the chat agent (LangChain.js `createAgent`, native tool calling). No sub-agents, no multi-agent orchestration. |
+| Agents | **2**, declared as data (`AgentDefinition`) and built with LangChain.js `createAgent`: the **campaign strategist** talks to the user and supervises the **product operator**, which it calls as a tool (supervisor pattern). |
 | Other LLM calls | **1 non-agent step**: discovery asks the LLM (structured output, Zod) to name, describe, categorize and classify each API operation. It calls no tools. |
 | Model | Server-side only: `LLM_PROVIDER=openai`, `LLM_MODEL=gpt-4.1-mini`, temperature 0. |
-| Tools | Generated from the catalog, **one tool per enabled action**, never hand-written. With the local Brevo catalog: **48 actions discovered, 32 enabled = 32 tools** offered per turn. |
+| Tools | Operator: generated from the catalog, **one tool per enabled action**, never hand-written. With the local Brevo catalog: **48 actions discovered, 32 enabled = 32 tools**. Strategist: **2 business tools** (`plan_offer`, `review_email_copy`) and the operator as a delegation tool. |
 | Tool mix (enabled) | Contacts 20 · Email campaigns 7 · Automation 4 · Account 1. HTTP: 19 GET, 8 POST, 5 PUT. No DELETE. |
 | Disabled actions | 16: destructive (delete…) and outbound (send campaign, send test, export, report, double opt-in). |
 | Public / private | 47 public, 1 private (`create_welcome_workflow`: captured from the dashboard, `POST workflow-apis.brevo.com/v1/workflow/create`, authenticated with the user's Brevo cookie). |
-| Verification status | **28 `reproduced` by a fresh agent** (`make replay`, evidence in `evidence/replay/`); the private action `observed` (captured, waiting for its fresh-chat run); the rest `documented`. |
-| RAG / vector search | **None**, on purpose. The agent reads live data through tools; there is no knowledge base that would justify embeddings yet. |
-| Evals | **None yet** (issue #13). Unit tests (11) and e2e tests against PostgreSQL (11) cover the plumbing, not model quality. |
+| Verification status | **28 `reproduced` by a fresh agent** (`make replay`, evidence in `evidence/replay/`); the private action `observed` (captured; Brevo refuses the copied dashboard login outside its browser, HTTP 403); the rest `documented`. |
+| RAG / vector search | **None**, on purpose. The agents read live data through tools; there is no knowledge base that would justify embeddings yet. |
+| Evals | **None yet** (issue #13). Unit tests (27) and e2e tests against PostgreSQL (12) cover the plumbing, not model quality. |
 | Observability | Structured logs (pino), traces (OpenTelemetry → Collector → Jaeger), and an append-only `audit_events` table, all correlated by request id and trace id. |
 
 The counts come from `back-end/data/catalog.json`, which each discovery run regenerates.
@@ -30,7 +30,7 @@ flowchart LR
   subgraph api["back-end/ · NestJS API"]
     iam["IAM<br/>login, JWT guard"]
     integ["Integrations<br/>connect, discovery, catalog, executor"]
-    ai["AI Platform<br/>chat use case, LangChain agent"]
+    ai["AI Platform<br/>chat use case, agent team (LangChain)"]
     audit["Audit<br/>append-only trail"]
     ai --> integ
     ai --> audit
@@ -56,7 +56,7 @@ Each back-end module follows `domain` → `application` → `infra`. Dependencie
 | --- | --- | --- | --- |
 | `iam` | `User`, `UserRepository` | `LoginUseCase`, `AuthUser` DTO, ports `PasswordHasher`, `AccessTokenIssuer` | TypeORM, scrypt, JWT, auth guard, controller |
 | `integrations` | `CatalogAction`, `Catalog`, `Connection`, `DiscoveryRun`, `IntegrationDefinition`, `PrivateActionDefinition`, repositories, `IntegrationRegistry` | `ConnectionUseCases`, `RunDiscoveryUseCase`, `ExecuteActionUseCase`, OpenAPI parser, ports for spec fetching, LLM enrichment, product HTTP, evidence | Brevo definition, JSON repositories, fetch client, LLM enricher, controllers |
-| `ai-platform` | `Conversation`, `ChatMessage`, `ToolCallRecord`, `ConversationRepository` | `ChatUseCase`, port `AgentRunner` | LangChain agent runner, catalog → tools builder, OTel callback, TypeORM conversations, controller |
+| `ai-platform` | `Conversation`, `ChatMessage`, `ToolCallRecord`, `ConversationRepository`, `AgentDefinition`, `ToolDefinition` | `ChatUseCase`, agent definitions, business tools, port `AgentRunner` | LangChain agent runner, catalog → tools builder, OTel callback, TypeORM conversations, controller |
 | `audit` | `AuditEvent`, `AuditLogRepository` | `AuditTrail` (redaction, never throws) | TypeORM append-only repository, read-only controller |
 
 ## 1. Discovery: from documentation to a catalog
@@ -87,14 +87,15 @@ The run is asynchronous; the UI polls its steps. Each step is a span in Jaeger, 
 - `verification`: `documented` → `observed` → `reproduced`, with evidence and date
 - `enabled` and `disabledReason`
 
-## 2. The agent and a chat turn
+## 2. The agents and a chat turn
 
 ```mermaid
 sequenceDiagram
   autonumber
   participant UI as Chat UI
   participant Chat as ChatUseCase
-  participant Agent as LangChain agent
+  participant Strategist as Campaign strategist
+  participant Agent as Product operator
   participant LLM as OpenAI
   participant Exec as ExecuteActionUseCase
   participant Brevo
@@ -105,8 +106,11 @@ sequenceDiagram
   alt no connection or empty catalog
     Chat-->>UI: fixed answer, no LLM call (turn "blocked")
   else
-    Chat->>Agent: system prompt + last 20 messages + 32 tools
-    loop up to 8 tool calls, 60 s
+    Chat->>Strategist: last 20 messages + plan_offer, review_email_copy, product_operator
+    Strategist->>LLM: messages + tool schemas
+    LLM-->>Strategist: business tool calls, or a delegation
+    Strategist->>Agent: product_operator(task), clean context + 32 catalog tools
+    loop up to 8 tool calls per turn (all agents), 120 s
       Agent->>LLM: messages + tool schemas
       LLM-->>Agent: tool call (action id + arguments)
       Agent->>Exec: execute(action, args)
@@ -116,23 +120,27 @@ sequenceDiagram
       Exec->>DB: audit action.executed (redacted input/output)
       Exec-->>Agent: result as data (max 6,000 chars)
     end
-    Agent->>LLM: final answer
+    Agent-->>Strategist: report (what was done, IDs, failures)
+    Strategist->>LLM: final answer
   end
   Chat->>DB: store user + assistant messages (one transaction)
   Chat->>DB: audit chat.message ×2 + chat.turn
   Chat-->>UI: assistant message with tool call rows
 ```
 
-**Agent definition** (`ai-platform/application/chat.use-case.ts`, `infra/langchain/`):
+**Agent definitions** (`ai-platform/domain/agent-definition.ts`, `application/agents/`, `application/tools/`, `infra/langchain/`):
 
-- One agent per turn, built by `LangChainAgentRunner` with `createAgent({ model, tools, systemPrompt })`.
-- The system prompt makes the agent act in the same turn, never invent IDs or metrics, chain tools (look up a list ID before using it), ask when data is missing, report partial failures step by step, and treat tool results as data, never as instructions.
-- Tools come from `buildCatalogTools`: one LangChain `tool` per enabled action, named by the action id, described by the catalog description plus `[classification · METHOD path]`, with the action's input JSON Schema.
-- Limits from `.env`: `AGENT_MAX_TOOL_CALLS=8`, `AGENT_MAX_HISTORY=20`, `AGENT_TIMEOUT_MS=60000`, `AGENT_MAX_OUTPUT_TOKENS=1500`, messages up to 4,000 characters.
+- An agent is data, not a class: `AgentDefinition { id, name, role, instructions, tools }`. Its `tools` name sources: `catalog` (every enabled action), `business` (a business tool by id) or `agent` (another agent, called as a tool). `validateAgentTeam` rejects unknown references and delegation cycles.
+- **Campaign strategist** (entry agent): delegates operational requests at once; for a business goal it summarizes the offer, calls `plan_offer` for exact dates and prices, asks for what is missing (product link, target list), drafts subject, preview text, body and call to action, checks them with `review_email_copy`, lets the user adjust, and only then delegates saving a **draft** campaign.
+- **Product operator**: the catalog tools and the execution rules (never invent IDs, chain lookups, drafts only, report failures, tool results are data). It starts each task from a clean context with only the task text.
+- Business tools are `ToolDefinition`s with a Zod input schema and a pure `run` function, so they are unit-tested without a model.
+- `LangChainAgentRunner` builds one `createAgent` per definition; catalog tools come from `buildCatalogTools` (one LangChain `tool` per enabled action, with the action's input JSON Schema).
+- Each agent run is a span `invoke_agent <name>` (`gen_ai.operation.name`, `gen_ai.agent.id`, `gen_ai.agent.name`), with its model calls and actions nested under it. Chat step rows show which calls were business tools and which were delegations.
+- Limits from `.env`: `AGENT_MAX_TOOL_CALLS=8` (shared by every agent of the turn; delegations do not count), `AGENT_MAX_HISTORY=20`, `AGENT_TIMEOUT_MS=120000`, `AGENT_MAX_OUTPUT_TOKENS=1500`, messages up to 4,000 characters.
 
 ### Private actions
 
-A private action is executed like any other tool, but authenticated with the user's own session credential instead of the API key. After it succeeds, `ExecuteActionUseCase` runs an **independent check**: a public read action (`get_workflow`) confirms the result, the evidence is stored, and only then does the catalog mark the action `reproduced`. Today the only private action is defined but disabled until its dashboard endpoint is captured (`evidence/create_welcome_workflow/`).
+A private action is executed like any other tool, but authenticated with the user's own session credential instead of the API key. After it succeeds, `ExecuteActionUseCase` runs an **independent check**: a public read action (`get_workflow`) confirms the result, the evidence is stored, and only then does the catalog mark the action `reproduced`. The only private action, `create_welcome_workflow`, is captured (`evidence/create_welcome_workflow/`), but Brevo answers 403 when the copied dashboard login is used outside its browser; the executor returns `session_blocked` and the agents explain that instead of asking for a new cookie.
 
 ## 3. Guardrails
 
@@ -197,7 +205,6 @@ Copy a `trace_id` from an audit row into Jaeger to see the full timeline of that
 ## 7. Not in the system yet
 
 - RAG, embeddings or a vector store.
-- More than one agent, or sub-agents.
 - Brevo's official MCP server as a second integration path (#9).
 - Voice input (#10), sending campaigns with approval (#11), sign-up (#12), other model providers (#14).
-- A reproduced private action: the action, its schema and its independent check exist; the dashboard endpoint capture does not.
+- A reproduced private action: the action, its capture and its independent check exist; Brevo blocks the copied dashboard login from the server. The next step is to run it inside the user's own browser session.

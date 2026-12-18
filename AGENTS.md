@@ -40,7 +40,7 @@ evidence/             Sanitized evidence for private actions (no secrets)
 - The catalog model is a Zod schema (`integrations/domain/catalog-action.entity.ts`); every published catalog is validated against it.
 - Each action carries a JSON Schema for its input, derived from the product's OpenAPI document (or written by hand for private actions). The executor validates arguments against it with Ajv **before** calling the product API.
 - Agent tools are generated from the catalog, never hand-written per action.
-- Imports: same folder stays relative (`./x.js`); everything else uses an alias: `#modules/<module>/...`, `#shared/...`, `#config/...`, `#src/...` (root files). Aliases are declared twice and must stay in sync: `paths` in `back-end/tsconfig.json` (TypeScript, tsx, Vitest) and `imports` in `back-end/package.json` (Node at runtime).
+- Imports: same folder stays relative (`./x.js`); everything else uses an extensionless alias: `#modules/<module>/...`, `#shared/...`, `#config/...`, `#src/...` (root files). Keep aliases in sync across `back-end/tsconfig.json` (TypeScript and tsx), `back-end/package.json` (Node at runtime) and `back-end/vitest.config.ts` (unit and e2e tests).
 - The LLM provider and model are configured server-side via env vars (`LLM_PROVIDER`, `LLM_MODEL`).
 
 ## Commands

@@ -1,13 +1,13 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { newId } from '#shared/domain/ids.js';
-import { log } from '#shared/infra/logging/logger.js';
-import { AuditTrail } from '#modules/audit/application/audit-trail.js';
-import { redactString } from '#modules/audit/application/redact.js';
-import { ExecuteActionUseCase } from '#modules/integrations/application/execute-action.use-case.js';
-import { CatalogRepository } from '#modules/integrations/domain/catalog.repository.js';
-import { ConnectionRepository } from '#modules/integrations/domain/connection.repository.js';
-import { IntegrationRegistry } from '#modules/integrations/domain/integration-registry.js';
-import type { ReplayCase, ReplayContext, ReplayRead, ReplayVerdict } from '#modules/integrations/domain/replay-case.js';
+import { newId } from '#shared/domain/ids';
+import { log } from '#shared/infra/logging/logger';
+import { AuditTrail } from '#modules/audit/application/audit-trail';
+import { redactString } from '#modules/audit/application/redact';
+import { ExecuteActionUseCase } from '#modules/integrations/application/execute-action.use-case';
+import { CatalogRepository } from '#modules/integrations/domain/catalog.repository';
+import { ConnectionRepository } from '#modules/integrations/domain/connection.repository';
+import { IntegrationRegistry } from '#modules/integrations/domain/integration-registry';
+import type { ReplayCase, ReplayContext, ReplayRead, ReplayVerdict } from '#modules/integrations/domain/replay-case';
 import { ChatUseCase } from './chat.use-case.js';
 import { ReplayReportStore } from './ports/replay-report-store.port.js';
 

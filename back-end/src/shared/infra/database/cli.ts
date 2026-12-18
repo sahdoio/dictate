@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import '#config/load-env.js';
+import '#config/load-env';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createDataSource } from './data-source.js';

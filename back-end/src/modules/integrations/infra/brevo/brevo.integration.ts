@@ -1,6 +1,6 @@
-import { InvalidCredentialError } from '#modules/integrations/domain/errors.js';
-import type { AccountInfo } from '#modules/integrations/domain/account-info.js';
-import type { IntegrationDefinition } from '#modules/integrations/domain/integration-definition.js';
+import { InvalidCredentialError } from '#modules/integrations/domain/errors';
+import type { AccountInfo } from '#modules/integrations/domain/account-info';
+import type { IntegrationDefinition } from '#modules/integrations/domain/integration-definition';
 import { brevoReplayCases } from './brevo.replay-cases.js';
 import { brevoPrivateActions } from './brevo.private-actions.js';
 

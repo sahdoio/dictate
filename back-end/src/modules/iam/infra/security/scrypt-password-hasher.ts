@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PasswordHasher } from '#modules/iam/application/ports/password-hasher.port.js';
+import { PasswordHasher } from '#modules/iam/application/ports/password-hasher.port';
 import { randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 

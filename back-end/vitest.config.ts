@@ -1,9 +1,16 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
+// Resolve package imports against source even when dist is missing or stale.
+const src = fileURLToPath(new URL('./src/', import.meta.url));
+
 export default defineConfig({
-  // Resolves the path aliases declared in tsconfig.json, including the ones
-  // added by `nest g library`. Requires Vite 8, which ships this option.
-  resolve: { tsconfigPaths: true },
+  resolve: {
+    alias: [
+      { find: /^#src\//, replacement: src },
+      { find: /^#(config|modules|shared)\//, replacement: src + '$1/' },
+    ],
+  },
   test: {
     globals: true,
     root: './',
