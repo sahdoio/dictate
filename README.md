@@ -10,6 +10,10 @@
 > | --- | --- |
 > | `demo@dictate.dev` | `dictate-demo-2026` |
 
+<img width="1826" height="1235" alt="image" src="https://github.com/user-attachments/assets/41a86d61-5271-49c7-b671-cd2fedd7eba3" />
+
+<img width="1848" height="1272" alt="image" src="https://github.com/user-attachments/assets/dbc8d79b-2224-456d-8915-3fa3259c95d2" />
+
 ## Quick start
 
 You need Docker and `make`. The API, the web app, PostgreSQL and the tracing stack all run in containers.
