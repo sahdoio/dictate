@@ -102,7 +102,7 @@ The header shows which agent is working while a turn runs. Finished steps fold u
 
 - The private action is not reproduced, because Brevo blocks the copied dashboard login (see above).
 - OAuth and Brevo's official MCP server are documented, not implemented.
-- Evals check objective facts only. Copy quality (tone, clarity) would need an LLM judge.
+- Evals: only the deterministic checks gate a run. The LLM-judge scores (intent, helpfulness, hallucination, clarity, campaign quality) are tracked for comparison, not enforced. Uploading results to LangSmith (`make evals LANGSMITH=1`) has not been verified with a real API key.
 - Single user and local only: no sign-up and no deployment.
 
 ## Docs
